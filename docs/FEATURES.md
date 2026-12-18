@@ -7,7 +7,7 @@ start the next one.
 | # | Feature | Who it serves | Depends on | Status |
 |---|---|---|---|---|
 | 1 | Shop account + create delivery + customer/rider links | Shop, customer, rider | — | ✅ Done — live on Vercel, real-phone tested by Mukeysh 2026-12-18 |
-| 2 | Customer shares location | Customer, rider | 1 | 🚧 Built 2026-12-18 — pending `supabase/feature2-location.sql` run + real-phone test |
+| 2 | Customer shares location | Customer, rider | 1 | 🚧 Built + live-verified 12/12 on Supabase 2026-12-18 — pending Mukeysh real-phone test |
 | 3 | Rider live GPS | Rider, shop | 1 | Planned |
 | 4 | Live map for shop and customer | Customer, shop | 2, 3 | Planned |
 | 5 | Distance + ETA | Customer, shop, rider | 4 | Planned |
