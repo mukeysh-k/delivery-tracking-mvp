@@ -61,6 +61,13 @@ textarea { min-height: 64px; resize: vertical; }
   width: 100%; margin-top: 16px; text-align: center;
 }
 .btn-primary { background: var(--green); color: #fff; }
+.btn:disabled { opacity: 0.65; cursor: wait; }
+.spinner {
+  width: 18px; height: 18px; flex: none; border-radius: 50%;
+  border: 2.5px solid currentColor; border-top-color: transparent;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
 .btn-primary:active { background: var(--green-dark); }
 .btn-secondary { background: #fff; color: var(--green); border-color: var(--green); }
 .btn-whatsapp { background: #1faa55; color: #fff; }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { Brand, DeliveryCard, useToast } from "@/components/ui";
+import { Brand, DeliveryCard, Spinner, useToast } from "@/components/ui";
 import { getStore, isDemoMode } from "@/lib/store";
 import type { Delivery, Shop } from "@/lib/types";
 
@@ -92,18 +92,23 @@ export default function HomePage() {
 
 function AuthPage({ onDone }: { onDone: () => Promise<void> }) {
   const [error, setError] = useState("");
+  const [pending, setPending] = useState<"register" | "login" | null>(null);
 
   async function handle(
     event: FormEvent<HTMLFormElement>,
+    kind: "register" | "login",
     action: (data: FormData) => Promise<unknown>,
   ) {
     event.preventDefault();
+    if (pending) return;
     setError("");
+    setPending(kind);
     try {
       await action(new FormData(event.currentTarget));
       await onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
+      setPending(null);
     }
   }
 
@@ -115,7 +120,7 @@ function AuthPage({ onDone }: { onDone: () => Promise<void> }) {
         <form
           noValidate
           onSubmit={(e) =>
-            handle(e, (data) =>
+            handle(e, "register", (data) =>
               getStore().signUpShop(
                 String(data.get("shopName") ?? ""),
                 String(data.get("mobile") ?? ""),
@@ -150,17 +155,19 @@ function AuthPage({ onDone }: { onDone: () => Promise<void> }) {
             placeholder="At least 6 characters"
             required
           />
-          <label htmlFor="shop-password">Password</label>
-          <input
-            id="shop-password"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="At least 6 characters"
-            required
-          />
-          <button className="btn btn-primary" type="submit">
-            Create shop account
+          <button
+            className="btn btn-primary"
+            type="submit"
+            disabled={pending !== null}
+            aria-busy={pending === "register"}
+          >
+            {pending === "register" ? (
+              <>
+                <Spinner /> Creating account…
+              </>
+            ) : (
+              "Create shop account"
+            )}
           </button>
         </form>
 
@@ -169,7 +176,7 @@ function AuthPage({ onDone }: { onDone: () => Promise<void> }) {
         <form
           noValidate
           onSubmit={(e) =>
-            handle(e, (data) =>
+            handle(e, "login", (data) =>
               getStore().logInShop(
                 String(data.get("mobile") ?? ""),
                 String(data.get("password") ?? ""),
@@ -195,17 +202,19 @@ function AuthPage({ onDone }: { onDone: () => Promise<void> }) {
             placeholder="Your password"
             required
           />
-          <label htmlFor="login-password">Password</label>
-          <input
-            id="login-password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            placeholder="Your password"
-            required
-          />
-          <button className="btn btn-secondary" type="submit">
-            Log in
+          <button
+            className="btn btn-secondary"
+            type="submit"
+            disabled={pending !== null}
+            aria-busy={pending === "login"}
+          >
+            {pending === "login" ? (
+              <>
+                <Spinner /> Logging in…
+              </>
+            ) : (
+              "Log in"
+            )}
           </button>
         </form>
 

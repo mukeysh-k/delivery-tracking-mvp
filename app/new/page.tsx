@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { Spinner } from "@/components/ui";
 import { getStore } from "@/lib/store";
 import type { Shop } from "@/lib/types";
 
@@ -11,6 +12,7 @@ export default function NewDeliveryPage() {
   const [shop, setShop] = useState<Shop | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -26,8 +28,9 @@ export default function NewDeliveryPage() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!shop) return;
+    if (!shop || submitting) return;
     setError("");
+    setSubmitting(true);
     const data = new FormData(event.currentTarget);
     const field = (name: string) => String(data.get(name) ?? "");
     try {
@@ -44,6 +47,7 @@ export default function NewDeliveryPage() {
       router.push("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
+      setSubmitting(false);
     }
   }
 
@@ -117,8 +121,19 @@ export default function NewDeliveryPage() {
             autoComplete="off"
             placeholder="e.g. Bill no. 123"
           />
-          <button className="btn btn-primary" type="submit">
-            Create delivery &amp; links
+          <button
+            className="btn btn-primary"
+            type="submit"
+            disabled={submitting}
+            aria-busy={submitting}
+          >
+            {submitting ? (
+              <>
+                <Spinner /> Creating delivery…
+              </>
+            ) : (
+              "Create delivery & links"
+            )}
           </button>
           {error && (
             <div className="error show" role="alert">

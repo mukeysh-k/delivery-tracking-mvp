@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 import { isDemoMode } from "@/lib/store";
 import type { Delivery, Role, Shop } from "@/lib/types";
 
+/** Small loading spinner shown inside a button while a submit is in flight. */
+export function Spinner() {
+  return <span className="spinner" aria-hidden="true" />;
+}
+
 export function DemoBanner() {
   if (!isDemoMode) return null;
   return (
