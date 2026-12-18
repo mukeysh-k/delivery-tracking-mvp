@@ -6,7 +6,7 @@ start the next one.
 
 | # | Feature | Who it serves | Depends on | Status |
 |---|---|---|---|---|
-| 1 | Shop account + create delivery + customer/rider links | Shop, customer, rider | — | ⏳ Next |
+| 1 | Shop account + create delivery + customer/rider links | Shop, customer, rider | — | 🚧 Built (demo) — pending real-phone test |
 | 2 | Customer shares location | Customer, rider | 1 | Planned |
 | 3 | Rider live GPS | Rider, shop | 1 | Planned |
 | 4 | Live map for shop and customer | Customer, shop | 2, 3 | Planned |

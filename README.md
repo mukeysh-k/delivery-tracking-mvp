@@ -79,6 +79,37 @@ will live in environment/config files that are never committed.
 
 ## Status
 
-📝 **Foundation stage** — user stories and feature plan. No app code yet.
-Next steps: create the GitHub repo, review the user stories with Mukeysh,
-then build Feature 1.
+🚧 **Feature 1 built in demo mode** — shop sign-up/login, create delivery,
+customer + rider links, dashboard. Data is saved in the browser's
+`localStorage` on one device only, so links open only on that same
+device/browser until Supabase is connected. Location, maps and live
+tracking are placeholders (Features 2–4). Feature 1 still needs a
+real-phone test before it counts as done.
+
+## Run / test locally
+
+No build step. From this folder:
+
+```bash
+python3 -m http.server 8765
+# open http://127.0.0.1:8765/
+```
+
+Test flow: create a shop account (shop name + mobile) → **Create delivery**
+→ copy/open the customer link and rider link → check the customer page shows
+the 4-digit code and the rider page does not → change one character in a
+link and confirm "Link not found" → log out and log in again with the mobile.
+
+Headless logic tests (IDs, codes, tokens, validation, token rejection):
+
+```bash
+node tests/store.test.js
+```
+
+## Project layout
+
+- `index.html`, `css/styles.css` — mobile-first static app shell
+- `js/app.js` — pages and hash routing (`#/`, `#/new`, `#/c/<token>`, `#/r/<token>`)
+- `js/store.js` — data layer; demo `localStorage` now, Supabase later
+- `js/config.js` — empty Supabase / Google Maps placeholders, no secrets
+- `tests/store.test.js` — Feature 1 logic tests
