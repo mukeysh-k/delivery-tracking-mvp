@@ -34,8 +34,8 @@ proves the product:
 | Frontend | Next.js (App Router, TypeScript, PWA-ready) | Free / open source |
 | Rider's location | Phone GPS via browser Geolocation API | Free |
 | Sending it live to shop + customer | Supabase Realtime | Free up to 2M messages/month, then from the $25 plan |
-| Showing the map | Google Maps JavaScript API | 70,000 free map loads/month in India |
-| Road distance and ETA | Google Routes API (Compute Routes) | 70,000 free calls/month in India, then $1.50 per 1,000 |
+| Showing the map | OpenStreetMap + Leaflet (decided 2026-12-18: no Google billing card) | Free, no key, no card |
+| Road distance and ETA | OpenRouteService (OSM routing, decided 2026-12-18) | Free key, no card, ~2,000 req/day; no live traffic |
 | Turn-by-turn directions | Link that opens the Google Maps app | Free |
 | Database + shop login | Supabase (Postgres + Auth) | Free tier |
 | Hosting | Vercel or Cloudflare (Next.js-friendly) | Free tier |

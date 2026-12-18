@@ -35,7 +35,7 @@ start the next one.
   shows the pin and opens correct directions in the Google Maps app.
 - **Built:** one-tap GPS share with spinner, permission-denied guidance +
   manual pin drop, draggable pin adjustment (OpenStreetMap/Leaflet, free, no
-  key — Google Maps arrives with the Feature 4 live map; directions open in
+  key — Feature 4 live map also OpenStreetMap, decided 2026-12-18; directions open in
   the Google Maps app), pin saved via token-only `set_customer_location`
   RPC, status Created → Location shared, shop dashboard "Location shared ✓"
   + View pin, rider directions link, customer can update the pin.
@@ -56,15 +56,19 @@ start the next one.
 
 ## Feature 4 — Live map for shop and customer
 
-- **Scope:** Google Map on customer link and shop dashboard, customer + rider
-  pins, live marker movement via Supabase Realtime, "not started yet" and
-  "location paused" states.
+- **Scope:** OpenStreetMap/Leaflet map on customer link and shop dashboard,
+  customer + rider pins, live marker movement (polling first, Supabase
+  Realtime if needed), "not started yet" and "location paused" states.
+  Decided 2026-12-18 by Mukeysh: OpenStreetMap over Google Maps to stay
+  ₹0 with no billing card on file.
 - **Acceptance test:** customer watches the rider pin move without refreshing;
   one map load per page view.
 
 ## Feature 5 — Distance + ETA
 
-- **Scope:** Google Routes API road distance + ETA, throttled calls (start,
+- **Scope:** OpenRouteService road distance + ETA (free key, no card,
+  ~2,000 req/day; speed-profile ETA, no live traffic — Google Routes is a
+  later swap if traffic-aware ETA is needed), throttled calls (start,
   then every 2–3 min or ~500 m), local countdown between calls, "Rider is
   nearby" state, graceful fallback if quota/API fails.
 - **Acceptance test:** ETA updates during a ride while Routes calls per
