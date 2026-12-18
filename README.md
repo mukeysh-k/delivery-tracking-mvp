@@ -115,12 +115,22 @@ Test flow: create a shop account (shop name + mobile + password) → **Create de
 the 4-digit code and the rider page does not → change one character in a
 link and confirm "Link not found" → log out and log in again with mobile + password.
 
-### Hosting note
+### Hosting: Cloudflare Workers (free, chosen 2026-12-18)
 
-Use a Next.js-friendly free host — **Vercel** or **Cloudflare** — so the
-`/c/[token]` and `/r/[token]` routes work as real URLs. GitHub Pages only
-serves static files; it would need a static export and the token routes
-would need workarounds, so it is not recommended for this app.
+Next.js runs on Cloudflare via the OpenNext adapter
+(`@opennextjs/cloudflare` + `wrangler.jsonc`, no R2 cache needed — the app
+is client-rendered against Supabase). Worker bundle is ~0.87 MiB gzipped,
+inside the Workers free plan.
+
+Deploy from the Cloudflare dashboard (Workers Builds, connected to this
+GitHub repo):
+- Build command: `npx opennextjs-cloudflare build`
+- Deploy command: `npx wrangler deploy`
+- Build variables (NEXT_PUBLIC_* are inlined at build time):
+  `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+
+Or locally with Wrangler logged in: `npm run deploy`
+(`npm run preview` runs the Worker locally first).
 
 ## Project layout
 
