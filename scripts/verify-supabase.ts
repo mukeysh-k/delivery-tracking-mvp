@@ -1,0 +1,82 @@
+/**
+ * Live end-to-end check against the real Supabase project (Feature 1).
+ * Run:  set -a; . ./.env.local; set +a; npx tsx scripts/verify-supabase.ts
+ * Creates a clearly-labelled test shop + delivery, verifies sign-up,
+ * login, dashboard list, customer/rider token views and tamper rejection,
+ * then deletes the test delivery + shop rows. (The synthetic Auth user
+ * remains; it has no shop and cannot see any data.)
+ */
+import { createClient } from "@supabase/supabase-js";
+import { SupabaseStore } from "../lib/supabase-store";
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+if (!url || !key) throw new Error("Set NEXT_PUBLIC_SUPABASE_URL / _ANON_KEY first");
+
+function check(name: string, ok: boolean) {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}`);
+  if (!ok) process.exitCode = 1;
+}
+
+const client = createClient(url, key);
+const store = new SupabaseStore(client);
+// Unique fake mobile per run so re-runs never collide with a real shop.
+const mobile = "9" + String(Date.now()).slice(-9);
+const password = "Test-" + Math.random().toString(36).slice(2, 10);
+
+async function main() {
+let shopId = "";
+let deliveryId = "";
+try {
+  const shop = await store.signUpShop("TEST SHOP (auto-check)", mobile, password);
+  shopId = shop.id;
+  check("shop sign-up (mobile + password)", Boolean(shop.id));
+
+  const delivery = await store.createDelivery(shop.id, {
+    customerName: "Test Customer",
+    customerMobile: "9812345678",
+    riderName: "Test Rider",
+    riderMobile: "9898765432",
+    pickupNote: "Test counter",
+    dropNote: "Test address",
+    orderRef: "AUTO-CHECK",
+  });
+  deliveryId = delivery.id;
+  check("create delivery with DLV id + 4-digit code",
+    /^DLV-/.test(delivery.id) && /^\d{4}$/.test(delivery.code));
+
+  const list = await store.listDeliveries(shop.id);
+  check("dashboard lists the delivery", list.some((d) => d.id === delivery.id));
+
+  const customer = await store.findByToken("customer", delivery.customerToken);
+  check("customer link shows shop, rider and code",
+    customer?.shop?.name === "TEST SHOP (auto-check)" &&
+    customer?.delivery.riderName === "Test Rider" &&
+    customer?.delivery.code === delivery.code);
+
+  const rider = await store.findByToken("rider", delivery.riderToken);
+  check("rider link shows customer + notes, never the code",
+    rider?.delivery.customerName === "Test Customer" &&
+    rider?.delivery.dropNote === "Test address" &&
+    rider?.delivery.code === "");
+
+  const tampered = delivery.customerToken.slice(0, -1) +
+    (delivery.customerToken.endsWith("A") ? "B" : "A");
+  check("tampered token rejected", (await store.findByToken("customer", tampered)) === null);
+  check("customer token cannot open rider view",
+    (await store.findByToken("rider", delivery.customerToken)) === null);
+
+  await store.logOut();
+  check("logout clears session", (await store.currentShop()) === null);
+  const again = await store.logInShop(mobile, password);
+  check("login again with mobile + password", again.id === shop.id);
+} finally {
+  // Clean up test rows (owner RLS allows deleting own delivery + shop).
+  if (deliveryId) await client.from("deliveries").delete().eq("id", deliveryId);
+  if (shopId) await client.from("shops").delete().eq("id", shopId);
+  await store.logOut().catch(() => {});
+  console.log("cleanup: test delivery + shop rows deleted");
+}
+
+}
+main().catch((e)=>{console.error(e);process.exitCode=1;});

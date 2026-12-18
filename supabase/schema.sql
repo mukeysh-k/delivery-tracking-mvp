@@ -71,6 +71,14 @@ create index if not exists deliveries_shop_created_idx
 comment on table public.deliveries is
   'One row per delivery tracking. Tokens are the only credential for customer/rider link pages.';
 
+-- ------------------------------------------------------- table grants ----
+-- RLS policies below decide WHICH rows; these grants let the authenticated
+-- role reach the tables at all (without them PostgREST returns
+-- "permission denied for table ..."). No grants for anon: customer/rider
+-- links use only the token RPC.
+grant select, insert, update, delete on public.shops to authenticated;
+grant select, insert, update, delete on public.deliveries to authenticated;
+
 -- ------------------------------------------------------------------- RLS ----
 alter table public.shops enable row level security;
 alter table public.deliveries enable row level security;
