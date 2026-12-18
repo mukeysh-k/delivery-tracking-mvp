@@ -196,3 +196,26 @@ test("Feature 2: customer shares location, status + rider pin update", async () 
   await assert.rejects(() => store.shareCustomerLocation(d.riderToken, 28.6, 77.2));
   await assert.rejects(() => store.shareCustomerLocation(d.customerToken, 999, 77.2));
 });
+
+test("Feature 3: rider GPS updates, status, stop sharing", async () => {
+  const store = new DemoStore(memoryStorage());
+  const shop = await store.signUpShop("GPS Shop", "9876501235", "secret1");
+  const d = await store.createDelivery(shop.id, {
+    customerName: "Priya", customerMobile: "9812345678",
+    riderName: "Ramesh", riderMobile: "9898989898",
+    pickupNote: "Counter", dropNote: "Gate", orderRef: "",
+  });
+  await store.shareCustomerLocation(d.customerToken, 28.6139, 77.209);
+  await store.updateRiderLocation(d.riderToken, 28.61, 77.2);
+  const customer = await store.findByToken("customer", d.customerToken);
+  assert.equal(customer?.delivery.riderLat, 28.61);
+  assert.equal(customer?.delivery.riderSharing, true);
+  assert.equal(customer?.delivery.status, "Rider started");
+  await store.updateRiderLocation(d.riderToken, 28.612, 77.205);
+  assert.equal((await store.findByToken("customer", d.customerToken))?.delivery.riderLat, 28.612);
+  await store.stopRiderSharing(d.riderToken);
+  assert.equal((await store.findByToken("customer", d.customerToken))?.delivery.riderSharing, false);
+  // customer token cannot stream rider GPS; invalid coords rejected
+  await assert.rejects(() => store.updateRiderLocation(d.customerToken, 28.6, 77.2));
+  await assert.rejects(() => store.updateRiderLocation(d.riderToken, 999, 77.2));
+});

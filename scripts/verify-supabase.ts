@@ -76,6 +76,20 @@ try {
   try { await store.shareCustomerLocation(delivery.riderToken, 28.6, 77.2); }
   catch { riderShareRejected = true; }
   check("rider token cannot set customer location", riderShareRejected);
+  // Feature 3: rider streams GPS; customer + dashboard see it; stop works
+  await store.updateRiderLocation(delivery.riderToken, 28.61, 77.2);
+  const customerAfterRider = await store.findByToken("customer", delivery.customerToken);
+  check("rider GPS visible on customer link + status Rider started",
+    customerAfterRider?.delivery.riderLat === 28.61 &&
+    customerAfterRider?.delivery.riderSharing === true &&
+    customerAfterRider?.delivery.status === "Rider started");
+  await store.stopRiderSharing(delivery.riderToken);
+  check("stop sharing flips rider_sharing off",
+    (await store.findByToken("customer", delivery.customerToken))?.delivery.riderSharing === false);
+  let customerGpsRejected = false;
+  try { await store.updateRiderLocation(delivery.customerToken, 28.6, 77.2); }
+  catch { customerGpsRejected = true; }
+  check("customer token cannot stream rider GPS", customerGpsRejected);
   check("customer token cannot open rider view",
     (await store.findByToken("rider", delivery.customerToken)) === null);
 

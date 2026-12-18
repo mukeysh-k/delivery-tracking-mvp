@@ -170,6 +170,7 @@ export class DemoStore implements DeliveryStore {
       riderLat: null,
       riderLng: null,
       riderLocationUpdatedAt: null,
+      riderSharing: false,
     };
     db.deliveries.push(delivery);
     this.save(db);
@@ -211,6 +212,34 @@ export class DemoStore implements DeliveryStore {
     delivery.customerLng = lng;
     delivery.customerLocationUpdatedAt = new Date().toISOString();
     if (delivery.status === "Created") delivery.status = "Location shared";
+    this.save(db);
+  }
+
+  async updateRiderLocation(token: string, lat: number, lng: number): Promise<void> {
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90 ||
+        !Number.isFinite(lng) || lng < -180 || lng > 180) {
+      throw new Error("That location looks invalid. Please try again.");
+    }
+    const db = this.load();
+    const delivery = db.deliveries.find((d) => d.riderToken === token);
+    if (!delivery || delivery.status === "Delivered" || delivery.status === "Cancelled") {
+      throw new Error("Link not found.");
+    }
+    delivery.riderLat = lat;
+    delivery.riderLng = lng;
+    delivery.riderLocationUpdatedAt = new Date().toISOString();
+    delivery.riderSharing = true;
+    if (delivery.status === "Created" || delivery.status === "Location shared") {
+      delivery.status = "Rider started";
+    }
+    this.save(db);
+  }
+
+  async stopRiderSharing(token: string): Promise<void> {
+    const db = this.load();
+    const delivery = db.deliveries.find((d) => d.riderToken === token);
+    if (!delivery) throw new Error("Link not found.");
+    delivery.riderSharing = false;
     this.save(db);
   }
 }

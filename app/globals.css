@@ -137,3 +137,5 @@ textarea { min-height: 64px; resize: vertical; }
 }
 .shared-note { color: var(--green); font-weight: 700; }
 .waiting-note { color: var(--muted); }
+.paused-note { color: #b45309; font-weight: 700; }
+.live-dot { color: var(--green); font-weight: 800; }

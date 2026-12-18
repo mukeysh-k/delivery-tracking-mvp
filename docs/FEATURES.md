@@ -7,8 +7,8 @@ start the next one.
 | # | Feature | Who it serves | Depends on | Status |
 |---|---|---|---|---|
 | 1 | Shop account + create delivery + customer/rider links | Shop, customer, rider | — | ✅ Done — live on Vercel, real-phone tested by Mukeysh 2026-12-18 |
-| 2 | Customer shares location | Customer, rider | 1 | 🚧 Built + live-verified 12/12 on Supabase 2026-12-18 — pending Mukeysh real-phone test |
-| 3 | Rider live GPS | Rider, shop | 1 | Planned |
+| 2 | Customer shares location | Customer, rider | 1 | ✅ Done — live-verified 12/12, real-phone tested by Mukeysh 2026-12-18 |
+| 3 | Rider live GPS | Rider, shop | 1 | 🚧 Built 2026-12-18 — pending `supabase/feature3-rider-gps.sql` run + real-ride phone test |
 | 4 | Live map for shop and customer | Customer, shop | 2, 3 | Planned |
 | 5 | Distance + ETA | Customer, shop, rider | 4 | Planned |
 | 6 | Status + delivery code proof | Shop, rider, customer | 1, 3 | Planned |
@@ -47,6 +47,12 @@ start the next one.
   stop sharing on completion.
 - **Acceptance test:** real ride with a real phone — updates keep flowing,
   pausing is detected when the screen locks, battery/data use is acceptable.
+- **Built:** "Start delivery" streams GPS every ~7 s via token-only
+  `set_rider_location` RPC (status → Rider started, blocked after
+  Delivered/Cancelled), keep-screen-awake wake lock + lock/switch warning,
+  Stop sharing, straight-line distance to customer on rider page, customer
+  page + shop dashboard auto-refresh with live/paused (>60 s stale)/
+  stopped last-seen states.
 
 ## Feature 4 — Live map for shop and customer
 

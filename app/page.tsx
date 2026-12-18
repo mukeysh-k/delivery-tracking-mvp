@@ -28,6 +28,8 @@ export default function HomePage() {
       sessionStorage.removeItem("dtmvp_just_created");
     }
     void refresh();
+    const t = setInterval(() => void refresh(), 15_000);
+    return () => clearInterval(t);
   }, []);
 
   if (loading) return <p className="loading">Loading…</p>;

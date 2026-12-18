@@ -41,6 +41,45 @@ export function formatTime(iso: string): string {
   });
 }
 
+/** "just now" / "45 sec ago" / "3 min ago" for last-seen labels. */
+export function formatAgo(iso: string | null, now = Date.now()): string {
+  if (!iso) return "never";
+  const sec = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
+  if (sec < 10) return "just now";
+  if (sec < 60) return `${sec} sec ago`;
+  const min = Math.round(sec / 60);
+  return min === 1 ? "1 min ago" : `${min} min ago`;
+}
+
+export type RiderLiveState = "not-started" | "live" | "paused" | "stopped";
+
+/** Live = sharing + update within 60s. Older = paused (screen locked etc). */
+export function riderLiveState(d: Delivery, now = Date.now()): RiderLiveState {
+  if (d.riderLat == null || !d.riderLocationUpdatedAt) return "not-started";
+  if (!d.riderSharing) return "stopped";
+  const ageMs = now - new Date(d.riderLocationUpdatedAt).getTime();
+  return ageMs <= 60_000 ? "live" : "paused";
+}
+
+/** Straight-line distance in km (road distance/ETA is Feature 5). */
+export function distanceKm(
+  aLat: number, aLng: number, bLat: number, bLng: number,
+): number {
+  const R = 6371;
+  const dLat = ((bLat - aLat) * Math.PI) / 180;
+  const dLng = ((bLng - aLng) * Math.PI) / 180;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((aLat * Math.PI) / 180) *
+      Math.cos((bLat * Math.PI) / 180) *
+      Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+export function formatDistance(km: number): string {
+  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
+}
+
 export function linkFor(role: Role, token: string): string {
   const path = `/${role === "customer" ? "c" : "r"}/${token}`;
   return typeof window === "undefined" ? path : `${window.location.origin}${path}`;
@@ -140,6 +179,59 @@ function LinkActions({
   );
 }
 
+/** Rider live/paused/stopped line shared by dashboard + customer page. */
+export function RiderLiveLine({ delivery: d }: { delivery: Delivery }) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTick((n) => n + 1), 15_000);
+    return () => clearInterval(t);
+  }, []);
+  const state = riderLiveState(d);
+  if (state === "not-started") {
+    return <span className="waiting-note">Rider has not started yet</span>;
+  }
+  const pin =
+    d.riderLat != null && d.riderLng != null ? (
+      <>
+        {" "}
+        <a
+          href={`https://www.google.com/maps/search/?api=1&query=${d.riderLat},${d.riderLng}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          View rider
+        </a>
+      </>
+    ) : null;
+  if (state === "live") {
+    return (
+      <>
+        <span className="shared-note">🛵 Rider live</span> · updated{" "}
+        {formatAgo(d.riderLocationUpdatedAt)}
+        {pin}
+      </>
+    );
+  }
+  if (state === "paused") {
+    return (
+      <>
+        <span className="paused-note">
+          ⏸ Location paused — last seen {formatAgo(d.riderLocationUpdatedAt)}
+        </span>
+        {pin}
+      </>
+    );
+  }
+  return (
+    <>
+      <span className="waiting-note">
+        Rider stopped sharing · last seen {formatAgo(d.riderLocationUpdatedAt)}
+      </span>
+      {pin}
+    </>
+  );
+}
+
 export function DeliveryCard({
   delivery: d,
   shop,
@@ -185,6 +277,9 @@ export function DeliveryCard({
         ) : (
           <span className="waiting-note">Waiting for customer location</span>
         )}
+      </p>
+      <p className="detail">
+        <RiderLiveLine delivery={d} />
       </p>
       <p className="detail">
         <strong>Customer</strong> {d.customerName} · {d.customerMobile}

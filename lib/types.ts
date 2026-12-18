@@ -37,6 +37,7 @@ export interface Delivery {
   riderLat: number | null;
   riderLng: number | null;
   riderLocationUpdatedAt: string | null;
+  riderSharing: boolean;
 }
 
 export interface CreateDeliveryInput {
@@ -72,4 +73,7 @@ export interface DeliveryStore {
   findByToken(role: Role, token: string): Promise<TokenLookup | null>;
   /** Feature 2: customer link saves/updates their pin (no login). */
   shareCustomerLocation(token: string, lat: number, lng: number): Promise<void>;
+  /** Feature 3: rider link streams live GPS (no login). */
+  updateRiderLocation(token: string, lat: number, lng: number): Promise<void>;
+  stopRiderSharing(token: string): Promise<void>;
 }

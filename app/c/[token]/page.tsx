@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { use, useCallback, useEffect, useState } from "react";
-import { Brand, LinkNotFound, Spinner } from "@/components/ui";
+import { Brand, LinkNotFound, RiderLiveLine, Spinner } from "@/components/ui";
 import type { Pin } from "@/components/PinMap";
 import { getStore } from "@/lib/store";
 import type { TokenLookup } from "@/lib/types";
@@ -46,6 +46,8 @@ export default function CustomerLinkPage({
       await reload();
       setLoading(false);
     })();
+    const t = setInterval(() => void reload(), 10_000);
+    return () => clearInterval(t);
   }, [reload]);
 
   function locate() {
@@ -134,6 +136,17 @@ export default function CustomerLinkPage({
             delivery arrives.
           </p>
         </div>
+      </section>
+
+      <section className="card">
+        <h2>Your rider</h2>
+        <p className="detail">
+          <RiderLiveLine delivery={d} />
+        </p>
+        <p className="detail">
+          This page refreshes itself every few seconds. Live map is coming
+          next (Feature 4).
+        </p>
       </section>
 
       <section className="card">

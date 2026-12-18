@@ -62,6 +62,7 @@ interface DeliveryRow {
   rider_lat: number | null;
   rider_lng: number | null;
   rider_location_updated_at: string | null;
+  rider_sharing: boolean | null;
 }
 
 export function shopFromRow(row: ShopRow): Shop {
@@ -95,6 +96,7 @@ export function deliveryFromRow(row: DeliveryRow): Delivery {
     riderLat: row.rider_lat,
     riderLng: row.rider_lng,
     riderLocationUpdatedAt: row.rider_location_updated_at,
+    riderSharing: row.rider_sharing ?? false,
   };
 }
 
@@ -133,6 +135,7 @@ export function tokenLookupFromRpc(
     riderLat: num("rider_lat"),
     riderLng: num("rider_lng"),
     riderLocationUpdatedAt: str("rider_location_updated_at") || null,
+    riderSharing: data.rider_sharing === true,
   };
   const shop: Shop | null = data.shop_name
     ? { id: "", name: str("shop_name"), mobile: "", createdAt: "" }
@@ -326,6 +329,35 @@ export class SupabaseStore implements DeliveryStore {
       }
       throw new Error(error.message);
     }
+    if (!data) throw new Error("Link not found.");
+  }
+
+  async updateRiderLocation(token: string, lat: number, lng: number): Promise<void> {
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90 ||
+        !Number.isFinite(lng) || lng < -180 || lng > 180) {
+      throw new Error("That location looks invalid. Please try again.");
+    }
+    const { data, error } = await this.client.rpc("set_rider_location", {
+      p_token: token,
+      p_lat: lat,
+      p_lng: lng,
+    });
+    if (error) {
+      if (/function|schema cache|does not exist/i.test(error.message)) {
+        throw new Error(
+          "Rider GPS is not switched on yet. Please ask the shop to finish setup, then try again.",
+        );
+      }
+      throw new Error(error.message);
+    }
+    if (!data) throw new Error("Link not found.");
+  }
+
+  async stopRiderSharing(token: string): Promise<void> {
+    const { data, error } = await this.client.rpc("stop_rider_sharing", {
+      p_token: token,
+    });
+    if (error) throw new Error(error.message);
     if (!data) throw new Error("Link not found.");
   }
 }
