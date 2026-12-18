@@ -1,0 +1,101 @@
+# Feature Build Order
+
+We build **one feature at a time**. A feature is done only when its acceptance
+criteria in [USER-STORIES.md](USER-STORIES.md) pass on a real phone. Then we
+start the next one.
+
+| # | Feature | Who it serves | Depends on | Status |
+|---|---|---|---|---|
+| 1 | Shop account + create delivery + customer/rider links | Shop, customer, rider | — | ⏳ Next |
+| 2 | Customer shares location | Customer, rider | 1 | Planned |
+| 3 | Rider live GPS | Rider, shop | 1 | Planned |
+| 4 | Live map for shop and customer | Customer, shop | 2, 3 | Planned |
+| 5 | Distance + ETA | Customer, shop, rider | 4 | Planned |
+| 6 | Status + delivery code proof | Shop, rider, customer | 1, 3 | Planned |
+| 7 | In-delivery chat | Customer, rider, shop | 1 | Planned |
+| 8 | WhatsApp share links | Shop | 1 | Planned |
+| 9 | API / webhook for integrating apps | Integrating app | 1, 6 | Planned |
+
+## Feature 1 — Shop account + create delivery + links
+
+- **Scope:** shop sign-up/login, create-delivery form (customer, rider,
+  pickup/drop notes, optional order reference), delivery ID + 4-digit code,
+  unguessable customer/rider links, dashboard list with status, customer and
+  rider link pages showing delivery details.
+- **Not yet:** location sharing, maps, live tracking (placeholders only).
+- **Acceptance test:** shop signs up on a phone, creates a delivery, opens
+  both links, and sees the right details on each; a tampered link is rejected.
+
+## Feature 2 — Customer shares location
+
+- **Scope:** "Share my location" on the customer link, permission handling,
+  pin adjustment, saving the location to the delivery, rider sees the pin and
+  a Google Maps directions link, shop sees "Location shared".
+- **Acceptance test:** customer shares location from their phone; rider link
+  shows the pin and opens correct directions in the Google Maps app.
+
+## Feature 3 — Rider live GPS
+
+- **Scope:** "Start delivery" on the rider link, browser Geolocation updates
+  every 5–10 s to Supabase, keep-screen-awake, stale-location detection,
+  stop sharing on completion.
+- **Acceptance test:** real ride with a real phone — updates keep flowing,
+  pausing is detected when the screen locks, battery/data use is acceptable.
+
+## Feature 4 — Live map for shop and customer
+
+- **Scope:** Google Map on customer link and shop dashboard, customer + rider
+  pins, live marker movement via Supabase Realtime, "not started yet" and
+  "location paused" states.
+- **Acceptance test:** customer watches the rider pin move without refreshing;
+  one map load per page view.
+
+## Feature 5 — Distance + ETA
+
+- **Scope:** Google Routes API road distance + ETA, throttled calls (start,
+  then every 2–3 min or ~500 m), local countdown between calls, "Rider is
+  nearby" state, graceful fallback if quota/API fails.
+- **Acceptance test:** ETA updates during a ride while Routes calls per
+  delivery stay in single digits.
+
+## Feature 6 — Status + delivery code proof
+
+- **Scope:** status flow (`Created → Location shared → Rider started → On the
+  way → Delivered / Cancelled`), live status on all pages, rider enters the
+  customer's 4-digit code to complete, proof record (time + final location),
+  delivery history.
+- **Acceptance test:** wrong code cannot complete a delivery; correct code
+  completes it, stops sharing, and updates every page.
+
+## Feature 7 — In-delivery chat
+
+- **Scope:** chat inside customer/rider/shop views for one delivery, live
+  messages via Supabase Realtime, rider quick replies, chat closes on
+  completion.
+- **Acceptance test:** customer and rider exchange messages (including a
+  quick reply) without exchanging phone numbers.
+
+## Feature 8 — WhatsApp share links
+
+- **Scope:** "Send on WhatsApp" buttons using free `wa.me` links with
+  prefilled messages for customer and rider; copy-link stays as fallback.
+- **Acceptance test:** one tap from the dashboard opens WhatsApp with the
+  right number, message, and link.
+
+## Feature 9 — API / webhook for integrating apps
+
+- **Scope:** per-shop API keys, create-delivery API returning links, status
+  API, signed webhooks on status changes, developer docs, rate limits.
+- **Acceptance test:** a test app creates a delivery via API, receives the
+  links, and gets a webhook when the delivery is marked delivered.
+
+## Working agreements
+
+- **User stories first:** before coding a feature, re-read its stories and
+  acceptance criteria; update them if Mukeysh changes his mind.
+- **Free-first:** every feature must fit the free tiers in the README, or
+  clearly flag the cost before building.
+- **Demo before accounts:** until Supabase/Google accounts exist, build in a
+  clearly labelled demo mode so nothing fake looks real.
+- **Real-phone test:** a feature is not done until it works on an actual
+  phone, ideally with an actual rider for location features.
