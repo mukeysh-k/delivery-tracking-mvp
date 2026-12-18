@@ -6,7 +6,7 @@ start the next one.
 
 | # | Feature | Who it serves | Depends on | Status |
 |---|---|---|---|---|
-| 1 | Shop account + create delivery + customer/rider links | Shop, customer, rider | — | 🚧 Next.js + Supabase live-verified end-to-end (9/9 checks) — pending free deploy + real-phone cross-device test |
+| 1 | Shop account + create delivery + customer/rider links | Shop, customer, rider | — | 🚧 Next.js + Supabase live-verified (9/9) and deployed on Vercel — pending real-phone cross-device test |
 | 2 | Customer shares location | Customer, rider | 1 | Planned |
 | 3 | Rider live GPS | Rider, shop | 1 | Planned |
 | 4 | Live map for shop and customer | Customer, shop | 2, 3 | Planned |

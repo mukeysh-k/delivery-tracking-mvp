@@ -115,22 +115,15 @@ Test flow: create a shop account (shop name + mobile + password) → **Create de
 the 4-digit code and the rider page does not → change one character in a
 link and confirm "Link not found" → log out and log in again with mobile + password.
 
-### Hosting: Cloudflare Workers (free, chosen 2026-12-18)
+### Hosting: Vercel (live)
 
-Next.js runs on Cloudflare via the OpenNext adapter
-(`@opennextjs/cloudflare` + `wrangler.jsonc`, no R2 cache needed — the app
-is client-rendered against Supabase). Worker bundle is ~0.87 MiB gzipped,
-inside the Workers free plan.
+Production: https://delivery-tracking-mvp.vercel.app
+(Vercel project `delivery-tracking-mvp`, git-linked to this repo's `main`;
+every push auto-deploys. Env vars `NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` are set for Production in Vercel.)
 
-Deploy from the Cloudflare dashboard (Workers Builds, connected to this
-GitHub repo):
-- Build command: `npx opennextjs-cloudflare build`
-- Deploy command: `npx wrangler deploy`
-- Build variables (NEXT_PUBLIC_* are inlined at build time):
-  `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-
-Or locally with Wrangler logged in: `npm run deploy`
-(`npm run preview` runs the Worker locally first).
+Cloudflare Workers config (`wrangler.jsonc`, OpenNext adapter) remains in
+the repo as an unused fallback: `npm run deploy` ships there instead.
 
 ## Project layout
 
