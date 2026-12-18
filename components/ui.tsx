@@ -4,6 +4,9 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { isDemoMode } from "@/lib/store";
 import type { Delivery, Role, Shop } from "@/lib/types";
+import { distanceKm, formatDistance } from "@/lib/geo";
+import { fetchEta, type Eta } from "@/lib/eta";
+export { distanceKm, formatDistance };
 
 const LiveMap = dynamic(() => import("@/components/LiveMap"), {
   ssr: false,
@@ -67,24 +70,6 @@ export function riderLiveState(d: Delivery, now = Date.now()): RiderLiveState {
   return ageMs <= 60_000 ? "live" : "paused";
 }
 
-/** Straight-line distance in km (road distance/ETA is Feature 5). */
-export function distanceKm(
-  aLat: number, aLng: number, bLat: number, bLng: number,
-): number {
-  const R = 6371;
-  const dLat = ((bLat - aLat) * Math.PI) / 180;
-  const dLng = ((bLng - aLng) * Math.PI) / 180;
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((aLat * Math.PI) / 180) *
-      Math.cos((bLat * Math.PI) / 180) *
-      Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
-
-export function formatDistance(km: number): string {
-  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
-}
 
 export function linkFor(role: Role, token: string): string {
   const path = `/${role === "customer" ? "c" : "r"}/${token}`;
@@ -238,6 +223,42 @@ export function RiderLiveLine({ delivery: d }: { delivery: Delivery }) {
   );
 }
 
+/** Feature 5: "1.2 km away · arriving in ~8 min" (road ETA when ORS key set). */
+export function EtaLine({ delivery: d }: { delivery: Delivery }) {
+  const [eta, setEta] = useState<Eta | null>(null);
+  const riderLat = d.riderLat;
+  const riderLng = d.riderLng;
+  const custLat = d.customerLat;
+  const custLng = d.customerLng;
+  useEffect(() => {
+    if (riderLat == null || riderLng == null || custLat == null || custLng == null) {
+      setEta(null);
+      return;
+    }
+    let cancelled = false;
+    void fetchEta(d.id, riderLat, riderLng, custLat, custLng).then((result) => {
+      if (!cancelled) setEta(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [d.id, riderLat, riderLng, custLat, custLng]);
+
+  if (riderLat == null || custLat == null || custLng == null) return null;
+  const straight = distanceKm(riderLat, riderLng ?? 0, custLat, custLng);
+  if (straight < 0.2) {
+    return <span className="shared-note">🔔 Rider is nearby — please come to the door</span>;
+  }
+  if (!eta) return <span className="waiting-note">Calculating distance…</span>;
+  return (
+    <span>
+      <strong>{formatDistance(eta.distanceKm)} away</strong> · arriving in ~
+      {eta.durationMin} min
+      {eta.source === "estimate" ? " (approx.)" : ""}
+    </span>
+  );
+}
+
 export function DeliveryCard({
   delivery: d,
   shop,
@@ -287,6 +308,9 @@ export function DeliveryCard({
       </p>
       <p className="detail">
         <RiderLiveLine delivery={d} />
+      </p>
+      <p className="detail">
+        <EtaLine delivery={d} />
       </p>
       {d.riderLat != null && d.riderLng != null && (
         <>
