@@ -1,4 +1,5 @@
 import { DemoStore } from "./demo-store";
+import { SupabaseStore } from "./supabase-store";
 import { isSupabaseConfigured } from "./supabase";
 import type { DeliveryStore } from "./types";
 
@@ -13,14 +14,7 @@ let instance: DeliveryStore | null = null;
 
 export function getStore(): DeliveryStore {
   if (!instance) {
-    if (isSupabaseConfigured) {
-      // TODO(next step, after Supabase account exists): return SupabaseStore.
-      // Falling back to demo with a loud warning is safer than pretending.
-      console.warn(
-        "Supabase env vars are set but SupabaseStore is not implemented yet; using demo store.",
-      );
-    }
-    instance = new DemoStore();
+    instance = isSupabaseConfigured ? new SupabaseStore() : new DemoStore();
   }
   return instance;
 }

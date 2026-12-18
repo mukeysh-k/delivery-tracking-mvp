@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { Brand, DeliveryCard, useToast } from "@/components/ui";
-import { getStore } from "@/lib/store";
+import { getStore, isDemoMode } from "@/lib/store";
 import type { Delivery, Shop } from "@/lib/types";
 
 export default function HomePage() {
@@ -80,9 +80,11 @@ export default function HomePage() {
         </div>
       )}
 
-      <p className="footer-note">
-        Demo mode: links open on this device only, until Supabase is connected.
-      </p>
+      {isDemoMode && (
+        <p className="footer-note">
+          Demo mode: links open on this device only, until Supabase is connected.
+        </p>
+      )}
       {toastNode}
     </>
   );
@@ -117,6 +119,7 @@ function AuthPage({ onDone }: { onDone: () => Promise<void> }) {
               getStore().signUpShop(
                 String(data.get("shopName") ?? ""),
                 String(data.get("mobile") ?? ""),
+                String(data.get("password") ?? ""),
               ),
             )
           }
@@ -138,6 +141,24 @@ function AuthPage({ onDone }: { onDone: () => Promise<void> }) {
             placeholder="10-digit mobile"
             required
           />
+          <label htmlFor="shop-password">Password</label>
+          <input
+            id="shop-password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            placeholder="At least 6 characters"
+            required
+          />
+          <label htmlFor="shop-password">Password</label>
+          <input
+            id="shop-password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            placeholder="At least 6 characters"
+            required
+          />
           <button className="btn btn-primary" type="submit">
             Create shop account
           </button>
@@ -149,7 +170,10 @@ function AuthPage({ onDone }: { onDone: () => Promise<void> }) {
           noValidate
           onSubmit={(e) =>
             handle(e, (data) =>
-              getStore().logInShop(String(data.get("mobile") ?? "")),
+              getStore().logInShop(
+                String(data.get("mobile") ?? ""),
+                String(data.get("password") ?? ""),
+              ),
             )
           }
         >
@@ -160,6 +184,24 @@ function AuthPage({ onDone }: { onDone: () => Promise<void> }) {
             inputMode="numeric"
             autoComplete="tel"
             placeholder="10-digit mobile"
+            required
+          />
+          <label htmlFor="login-password">Password</label>
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            placeholder="Your password"
+            required
+          />
+          <label htmlFor="login-password">Password</label>
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            placeholder="Your password"
             required
           />
           <button className="btn btn-secondary" type="submit">
@@ -173,10 +215,11 @@ function AuthPage({ onDone }: { onDone: () => Promise<void> }) {
           </div>
         )}
       </section>
-      <p className="footer-note">
-        Demo mode: your shop is saved only on this device. Real mobile login
-        comes with Supabase in the next step.
-      </p>
+      {isDemoMode && (
+        <p className="footer-note">
+          Demo mode: your shop is saved only on this device.
+        </p>
+      )}
     </>
   );
 }

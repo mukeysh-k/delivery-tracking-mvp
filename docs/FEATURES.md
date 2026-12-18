@@ -6,7 +6,7 @@ start the next one.
 
 | # | Feature | Who it serves | Depends on | Status |
 |---|---|---|---|---|
-| 1 | Shop account + create delivery + customer/rider links | Shop, customer, rider | — | 🚧 Rebuilt in Next.js (demo data) — pending Supabase connect + real-phone test |
+| 1 | Shop account + create delivery + customer/rider links | Shop, customer, rider | — | 🚧 Next.js + Supabase connected (schema verified) — pending "Confirm email" OFF + real-phone cross-device test |
 | 2 | Customer shares location | Customer, rider | 1 | Planned |
 | 3 | Rider live GPS | Rider, shop | 1 | Planned |
 | 4 | Live map for shop and customer | Customer, shop | 2, 3 | Planned |

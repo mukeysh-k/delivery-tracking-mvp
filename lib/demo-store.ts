@@ -72,11 +72,14 @@ export class DemoStore implements DeliveryStore {
     this.storage.setItem(STORAGE_KEY, JSON.stringify(db));
   }
 
-  async signUpShop(shopName: string, mobile: string): Promise<Shop> {
+  async signUpShop(shopName: string, mobile: string, password: string): Promise<Shop> {
     const name = String(shopName ?? "").trim();
     if (!name) throw new Error("Please enter your shop name.");
     if (!isValidMobile(mobile)) {
       throw new Error("Please enter a valid 10-digit mobile number.");
+    }
+    if (!password || password.length < 6) {
+      throw new Error("Please choose a password of at least 6 characters.");
     }
     const db = this.load();
     const normalized = normalizeMobile(mobile);
@@ -95,7 +98,7 @@ export class DemoStore implements DeliveryStore {
     return shop;
   }
 
-  async logInShop(mobile: string): Promise<Shop> {
+  async logInShop(mobile: string, _password: string): Promise<Shop> {
     if (!isValidMobile(mobile)) {
       throw new Error("Please enter a valid 10-digit mobile number.");
     }

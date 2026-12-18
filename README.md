@@ -80,34 +80,23 @@ will live in environment/config files that are never committed.
 
 ## Status
 
-🚧 **Feature 1 rebuilt in Next.js, demo mode** — shop sign-up/login, create
-delivery, customer + rider links, dashboard. The frontend is Next.js
-(App Router + TypeScript) as agreed. Data is still saved in the browser's
-`localStorage` on one device only, because no Supabase project exists yet —
-so links open only on that same device/browser until Supabase is connected.
-Location, maps and live tracking are placeholders (Features 2–4).
-Feature 1 still needs a real-phone test before it counts as done.
+🚧 **Feature 1 in Next.js, connected to Supabase** — shop sign-up/login
+(mobile + password), create delivery, customer + rider links, dashboard.
+The free Supabase project exists and `supabase/schema.sql` has been run:
+anonymous table access is denied and the token-lookup RPC answers
+(verified 2026-12-18). With `NEXT_PUBLIC_SUPABASE_URL` /
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` set (`.env.local` locally, host env vars in
+production) the app uses Supabase Auth + Postgres; without them it falls
+back to clearly-labelled demo mode. Location, maps and live tracking are
+placeholders (Features 2–4). Feature 1 still needs a real-phone,
+cross-device test before it counts as done.
 
-### Next step: connect Supabase (free)
-
-1. Create a free project at supabase.com (Mukeysh's account).
-2. In the Supabase dashboard, open **SQL Editor**, paste
-   [`supabase/schema.sql`](supabase/schema.sql), and run it. It creates the
-   `shops` and `deliveries` tables, Row Level Security (a shop sees only
-   its own deliveries), and the secure token-lookup function customer/rider
-   links use without login — the rider result never includes the code.
-3. Copy `.env.example` to `.env.local` and fill in
-   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   (Project Settings → API). Never commit `.env.local`.
-4. Then the demo data layer (`lib/demo-store.ts`) is swapped for the
-   Supabase implementation behind the same interface (`lib/types.ts`),
-   and links work on any phone.
-
-**Login decision for Mukeysh:** the user story says shop account "with my
-mobile number". Supabase phone-OTP login needs a paid SMS provider, which
-breaks free-first. Recommended: mobile number as the shop identity +
-password via Supabase Auth. This is flagged, not silently changed — the
-user story stays as written until Mukeysh decides.
+**One dashboard setting is required:** Authentication → Providers → Email →
+**"Confirm email" OFF**. Shop login is mobile + password to stay free-first
+(phone OTP needs a paid SMS provider); the mobile maps to an internal
+synthetic email in Supabase Auth, so a confirmation mail could never
+arrive. Trade-off: no email password-reset for shops yet — a forgotten
+password needs a manual reset until a real email/OTP flow is added.
 
 ## Run / test locally
 
@@ -120,10 +109,10 @@ npm run build      # production build
 npm run start      # serve the production build
 ```
 
-Test flow: create a shop account (shop name + mobile) → **Create delivery**
+Test flow: create a shop account (shop name + mobile + password) → **Create delivery**
 → copy/open the customer link and rider link → check the customer page shows
 the 4-digit code and the rider page does not → change one character in a
-link and confirm "Link not found" → log out and log in again with the mobile.
+link and confirm "Link not found" → log out and log in again with mobile + password.
 
 ### Hosting note
 
@@ -142,7 +131,8 @@ would need workarounds, so it is not recommended for this app.
 - `components/ui.tsx` — shared UI (brand, delivery card, copy/WhatsApp actions)
 - `lib/types.ts` — typed data-layer contract pages depend on
 - `lib/demo-store.ts` — demo `localStorage` implementation, clearly labelled
-- `lib/supabase.ts` — Supabase client from env vars, unused until keys exist
+- `lib/supabase.ts` — Supabase client from env vars
+- `lib/supabase-store.ts` — Supabase Auth + Postgres implementation (mobile + password)
 - `lib/store.ts` — picks demo vs Supabase store
 - `lib/ids.ts` — delivery IDs, codes, tokens, mobile validation
 - `supabase/schema.sql` — tables, RLS policies, token-lookup RPC, ready to run

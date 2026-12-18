@@ -55,15 +55,15 @@ export interface TokenLookup {
 
 /**
  * Data layer contract. Pages talk only to this interface.
- * Today: DemoStore (localStorage, one device).
- * Next: SupabaseStore (Auth + Postgres + RLS + Realtime) with the
- * same methods, so pages do not change when Supabase is connected.
+ * DemoStore (localStorage, one device) until Supabase env vars exist,
+ * then SupabaseStore (Auth + Postgres + RLS). Shop login is mobile +
+ * password (free-first; phone OTP needs a paid SMS provider).
  * Methods are async because Supabase calls are async.
  */
 export interface DeliveryStore {
   readonly mode: "demo" | "supabase";
-  signUpShop(shopName: string, mobile: string): Promise<Shop>;
-  logInShop(mobile: string): Promise<Shop>;
+  signUpShop(shopName: string, mobile: string, password: string): Promise<Shop>;
+  logInShop(mobile: string, password: string): Promise<Shop>;
   currentShop(): Promise<Shop | null>;
   logOut(): Promise<void>;
   createDelivery(shopId: string, input: CreateDeliveryInput): Promise<Delivery>;

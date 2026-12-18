@@ -48,18 +48,18 @@ test("mobile normalization and validation", () => {
 
 test("shop sign-up, duplicate rejected, login again", async () => {
   const store = new DemoStore(memoryStorage());
-  const shop = await store.signUpShop("Sharma Kirana", "98765 43210");
+  const shop = await store.signUpShop("Sharma Kirana", "98765 43210", "secret1");
   assert.equal((await store.currentShop())?.id, shop.id);
-  await assert.rejects(() => store.signUpShop("Other", "9876543210"), /already registered/);
+  await assert.rejects(() => store.signUpShop("Other", "9876543210", "secret1"), /already registered/);
   await store.logOut();
   assert.equal(await store.currentShop(), null);
-  assert.equal((await store.logInShop("+919876543210")).id, shop.id);
-  await assert.rejects(() => store.logInShop("9000000001"), /No shop found/);
+  assert.equal((await store.logInShop("+919876543210", "secret1")).id, shop.id);
+  await assert.rejects(() => store.logInShop("9000000001", "secret1"), /No shop found/);
 });
 
 test("create delivery, validation, dashboard order, role-locked tokens", async () => {
   const store = new DemoStore(memoryStorage());
-  const shop = await store.signUpShop("Sharma Kirana", "9876543210");
+  const shop = await store.signUpShop("Sharma Kirana", "9876543210", "secret1");
   const delivery = await store.createDelivery(shop.id, {
     customerName: "Priya Sharma",
     customerMobile: "9812345678",
@@ -135,4 +135,42 @@ test("create delivery, validation, dashboard order, role-locked tokens", async (
   assert.equal(found?.shop?.name, "Sharma Kirana");
   assert.equal(found?.delivery.riderName, "Ramesh");
   assert.match(found!.delivery.code, /^\d{4}$/);
+});
+
+import {
+  shopEmailForMobile,
+  tokenLookupFromRpc,
+} from "../lib/supabase-store";
+
+test("supabase shop login identity is the normalized mobile", () => {
+  assert.equal(
+    shopEmailForMobile("+91 98765 43210"),
+    "9876543210@shops.delivery-tracking.invalid",
+  );
+});
+
+test("supabase token RPC mapping: customer gets code, rider never does", () => {
+  const customer = tokenLookupFromRpc("customer", "tok", {
+    id: "DLV-ABC234",
+    shop_name: "Sharma Kirana",
+    rider_name: "Ramesh",
+    code: "4821",
+    status: "Created",
+    created_at: "2026-12-18T00:00:00Z",
+  });
+  assert.equal(customer.delivery.code, "4821");
+  assert.equal(customer.shop?.name, "Sharma Kirana");
+
+  const rider = tokenLookupFromRpc("rider", "tok", {
+    id: "DLV-ABC234",
+    shop_name: "Sharma Kirana",
+    customer_name: "Priya",
+    pickup_note: "Counter",
+    drop_note: "Green Heights",
+    order_ref: "",
+    status: "Created",
+    created_at: "2026-12-18T00:00:00Z",
+  });
+  assert.equal(rider.delivery.code, "");
+  assert.equal(rider.delivery.customerName, "Priya");
 });
