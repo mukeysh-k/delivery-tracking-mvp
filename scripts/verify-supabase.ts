@@ -63,6 +63,19 @@ try {
   const tampered = delivery.customerToken.slice(0, -1) +
     (delivery.customerToken.endsWith("A") ? "B" : "A");
   check("tampered token rejected", (await store.findByToken("customer", tampered)) === null);
+  // Feature 2: customer shares pin; rider + dashboard see it
+  await store.shareCustomerLocation(delivery.customerToken, 28.6139, 77.209);
+  const riderAfterPin = await store.findByToken("rider", delivery.riderToken);
+  check("customer pin visible on rider link + status Location shared",
+    riderAfterPin?.delivery.customerLat === 28.6139 &&
+    riderAfterPin?.delivery.status === "Location shared");
+  const listAfterPin = await store.listDeliveries(shop.id);
+  check("dashboard shows Location shared pin",
+    listAfterPin.some((d) => d.id === delivery.id && d.customerLng === 77.209));
+  let riderShareRejected = false;
+  try { await store.shareCustomerLocation(delivery.riderToken, 28.6, 77.2); }
+  catch { riderShareRejected = true; }
+  check("rider token cannot set customer location", riderShareRejected);
   check("customer token cannot open rider view",
     (await store.findByToken("rider", delivery.customerToken)) === null);
 

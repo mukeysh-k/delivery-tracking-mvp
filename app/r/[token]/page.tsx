@@ -49,11 +49,35 @@ export default function RiderLinkPage({
             <strong>Order ref</strong> {d.orderRef}
           </p>
         )}
-        <div className="coming-next">
-          <strong>Location &amp; directions coming next</strong>
-          Soon this page will show the customer location, open directions, and
-          share your live GPS with the shop and customer. (Features 2–3)
-        </div>
+        {d.customerLat != null && d.customerLng != null ? (
+          <>
+            <p className="shared-note">Customer location shared ✓</p>
+            <a
+              className="btn btn-primary"
+              href={`https://www.google.com/maps/dir/?api=1&destination=${d.customerLat},${d.customerLng}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              🧭 Open directions in Google Maps
+            </a>
+            <p className="detail">
+              Pin: {d.customerLat.toFixed(5)}, {d.customerLng.toFixed(5)}
+            </p>
+          </>
+        ) : (
+          <div className="coming-next">
+            <strong>Waiting for customer location</strong>
+            The customer has not shared their pin yet. Ask the shop to remind
+            them, then refresh this page.
+          </div>
+        )}
+        <button
+          className="btn btn-secondary"
+          type="button"
+          onClick={() => window.location.reload()}
+        >
+          Refresh
+        </button>
       </section>
       <p className="footer-note">
         Ask the customer for their 4-digit delivery code when you hand over the

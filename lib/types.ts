@@ -33,6 +33,7 @@ export interface Delivery {
   // Features 2-3 (customer pin, rider live GPS). Null until then.
   customerLat: number | null;
   customerLng: number | null;
+  customerLocationUpdatedAt: string | null;
   riderLat: number | null;
   riderLng: number | null;
   riderLocationUpdatedAt: string | null;
@@ -69,4 +70,6 @@ export interface DeliveryStore {
   createDelivery(shopId: string, input: CreateDeliveryInput): Promise<Delivery>;
   listDeliveries(shopId: string): Promise<Delivery[]>;
   findByToken(role: Role, token: string): Promise<TokenLookup | null>;
+  /** Feature 2: customer link saves/updates their pin (no login). */
+  shareCustomerLocation(token: string, lat: number, lng: number): Promise<void>;
 }

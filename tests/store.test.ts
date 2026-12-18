@@ -174,3 +174,25 @@ test("supabase token RPC mapping: customer gets code, rider never does", () => {
   assert.equal(rider.delivery.code, "");
   assert.equal(rider.delivery.customerName, "Priya");
 });
+
+test("Feature 2: customer shares location, status + rider pin update", async () => {
+  const store = new DemoStore(memoryStorage());
+  const shop = await store.signUpShop("Pin Shop", "9876501234", "secret1");
+  const d = await store.createDelivery(shop.id, {
+    customerName: "Priya", customerMobile: "9812345678",
+    riderName: "Ramesh", riderMobile: "9898989898",
+    pickupNote: "Counter", dropNote: "Gate", orderRef: "",
+  });
+  await store.shareCustomerLocation(d.customerToken, 28.6139, 77.209);
+  const rider = await store.findByToken("rider", d.riderToken);
+  assert.equal(rider?.delivery.customerLat, 28.6139);
+  assert.equal(rider?.delivery.status, "Location shared");
+  const customer = await store.findByToken("customer", d.customerToken);
+  assert.equal(customer?.delivery.customerLng, 77.209);
+  // update moves the pin
+  await store.shareCustomerLocation(d.customerToken, 28.62, 77.21);
+  assert.equal((await store.findByToken("rider", d.riderToken))?.delivery.customerLat, 28.62);
+  // rider token cannot share, invalid coords rejected
+  await assert.rejects(() => store.shareCustomerLocation(d.riderToken, 28.6, 77.2));
+  await assert.rejects(() => store.shareCustomerLocation(d.customerToken, 999, 77.2));
+});

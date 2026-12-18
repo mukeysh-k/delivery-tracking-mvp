@@ -127,3 +127,13 @@ textarea { min-height: 64px; resize: vertical; }
 
 /* Next.js rebuild additions */
 .loading { text-align: center; color: var(--muted); padding: 40px 16px; }
+
+.pin-map { width: 100%; border-radius: 12px; border: 1.5px solid var(--line); margin-top: 12px; z-index: 0; }
+.pin-marker { background: none; border: none; }
+.pin-dot {
+  width: 28px; height: 28px; border-radius: 50% 50% 50% 0;
+  background: var(--green); border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.35); transform: rotate(-45deg);
+}
+.shared-note { color: var(--green); font-weight: 700; }
+.waiting-note { color: var(--muted); }

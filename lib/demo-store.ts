@@ -166,6 +166,7 @@ export class DemoStore implements DeliveryStore {
       createdAt: new Date().toISOString(),
       customerLat: null,
       customerLng: null,
+      customerLocationUpdatedAt: null,
       riderLat: null,
       riderLng: null,
       riderLocationUpdatedAt: null,
@@ -196,5 +197,20 @@ export class DemoStore implements DeliveryStore {
     if (!delivery) return null;
     const shop = db.shops.find((s) => s.id === delivery.shopId) ?? null;
     return { delivery, shop };
+  }
+
+  async shareCustomerLocation(token: string, lat: number, lng: number): Promise<void> {
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90 ||
+        !Number.isFinite(lng) || lng < -180 || lng > 180) {
+      throw new Error("That location looks invalid. Please try again.");
+    }
+    const db = this.load();
+    const delivery = db.deliveries.find((d) => d.customerToken === token);
+    if (!delivery) throw new Error("Link not found.");
+    delivery.customerLat = lat;
+    delivery.customerLng = lng;
+    delivery.customerLocationUpdatedAt = new Date().toISOString();
+    if (delivery.status === "Created") delivery.status = "Location shared";
+    this.save(db);
   }
 }

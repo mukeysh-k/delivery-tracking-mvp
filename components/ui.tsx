@@ -171,6 +171,22 @@ export function DeliveryCard({
         {d.orderRef ? ` · Order ref: ${d.orderRef}` : ""}
       </p>
       <p className="detail">
+        {d.customerLat != null && d.customerLng != null ? (
+          <>
+            <span className="shared-note">Location shared ✓</span>{" "}
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${d.customerLat},${d.customerLng}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              View pin
+            </a>
+          </>
+        ) : (
+          <span className="waiting-note">Waiting for customer location</span>
+        )}
+      </p>
+      <p className="detail">
         <strong>Customer</strong> {d.customerName} · {d.customerMobile}
       </p>
       <p className="detail">

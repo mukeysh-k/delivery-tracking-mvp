@@ -58,6 +58,7 @@ interface DeliveryRow {
   created_at: string;
   customer_lat: number | null;
   customer_lng: number | null;
+  customer_location_updated_at: string | null;
   rider_lat: number | null;
   rider_lng: number | null;
   rider_location_updated_at: string | null;
@@ -90,6 +91,7 @@ export function deliveryFromRow(row: DeliveryRow): Delivery {
     createdAt: row.created_at,
     customerLat: row.customer_lat,
     customerLng: row.customer_lng,
+    customerLocationUpdatedAt: row.customer_location_updated_at ?? null,
     riderLat: row.rider_lat,
     riderLng: row.rider_lng,
     riderLocationUpdatedAt: row.rider_location_updated_at,
@@ -127,6 +129,7 @@ export function tokenLookupFromRpc(
     createdAt: str("created_at"),
     customerLat: num("customer_lat"),
     customerLng: num("customer_lng"),
+    customerLocationUpdatedAt: str("customer_location_updated_at") || null,
     riderLat: num("rider_lat"),
     riderLng: num("rider_lng"),
     riderLocationUpdatedAt: str("rider_location_updated_at") || null,
@@ -303,5 +306,26 @@ export class SupabaseStore implements DeliveryStore {
     });
     if (error || !data) return null;
     return tokenLookupFromRpc(role, token, data as Record<string, unknown>);
+  }
+
+  async shareCustomerLocation(token: string, lat: number, lng: number): Promise<void> {
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90 ||
+        !Number.isFinite(lng) || lng < -180 || lng > 180) {
+      throw new Error("That location looks invalid. Please try again.");
+    }
+    const { data, error } = await this.client.rpc("set_customer_location", {
+      p_token: token,
+      p_lat: lat,
+      p_lng: lng,
+    });
+    if (error) {
+      if (/function|schema cache|does not exist/i.test(error.message)) {
+        throw new Error(
+          "Location sharing is not switched on yet. Please ask the shop to finish setup, then try again.",
+        );
+      }
+      throw new Error(error.message);
+    }
+    if (!data) throw new Error("Link not found.");
   }
 }

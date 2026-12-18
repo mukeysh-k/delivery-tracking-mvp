@@ -80,7 +80,7 @@ will live in environment/config files that are never committed.
 
 ## Status
 
-🚧 **Feature 1 in Next.js, connected to Supabase** — shop sign-up/login
+✅ **Feature 1 done** (real-phone tested 2026-12-18) · 🚧 **Feature 2 built** — customer location sharing, pending the `supabase/feature2-location.sql` run in Supabase + phone test. Next.js + Supabase — shop sign-up/login
 (mobile + password), create delivery, customer + rider links, dashboard.
 The free Supabase project exists and `supabase/schema.sql` has been run:
 anonymous table access is denied, and a live end-to-end check

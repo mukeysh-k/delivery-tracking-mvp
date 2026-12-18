@@ -1,30 +1,118 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
-import { Brand, LinkNotFound } from "@/components/ui";
+import dynamic from "next/dynamic";
+import { use, useCallback, useEffect, useState } from "react";
+import { Brand, LinkNotFound, Spinner } from "@/components/ui";
+import type { Pin } from "@/components/PinMap";
 import { getStore } from "@/lib/store";
 import type { TokenLookup } from "@/lib/types";
+
+// Leaflet needs the browser; load the map only on the client.
+const PinMap = dynamic(() => import("@/components/PinMap"), {
+  ssr: false,
+  loading: () => <p className="loading">Loading map…</p>,
+});
+
+type Phase = "idle" | "locating" | "adjust" | "saving" | "shared";
 
 export default function CustomerLinkPage({
   params,
 }: {
   params: Promise<{ token: string }>;
 }) {
-  const { token } = use(params);
+  const { token: rawToken } = use(params);
+  const token = decodeURIComponent(rawToken);
   const [found, setFound] = useState<TokenLookup | null>(null);
   const [loading, setLoading] = useState(true);
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [pin, setPin] = useState<Pin | null>(null);
+  const [accuracy, setAccuracy] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  const [denied, setDenied] = useState(false);
+  const [manual, setManual] = useState(false);
+
+  const reload = useCallback(async () => {
+    const result = await getStore().findByToken("customer", token);
+    setFound(result);
+    if (result?.delivery.customerLat != null && result.delivery.customerLng != null) {
+      setPin({ lat: result.delivery.customerLat, lng: result.delivery.customerLng });
+      setPhase((p) => (p === "idle" ? "shared" : p));
+    }
+    return result;
+  }, [token]);
 
   useEffect(() => {
     void (async () => {
-      setFound(await getStore().findByToken("customer", decodeURIComponent(token)));
+      await reload();
       setLoading(false);
     })();
-  }, [token]);
+  }, [reload]);
+
+  function locate() {
+    setError("");
+    setDenied(false);
+    if (!("geolocation" in navigator)) {
+      setDenied(true);
+      setError("This browser cannot share GPS location. Drop the pin on the map instead.");
+      startManualPin();
+      return;
+    }
+    setPhase("locating");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setManual(false);
+        setPin({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setAccuracy(Math.round(pos.coords.accuracy));
+        setPhase("adjust");
+      },
+      (err) => {
+        setPhase(pin ? "shared" : "idle");
+        if (err.code === err.PERMISSION_DENIED) {
+          setDenied(true);
+          setError(
+            "Location permission was blocked. Allow location for this site in your browser settings, or drop the pin on the map below.",
+          );
+          startManualPin();
+        } else if (err.code === err.TIMEOUT) {
+          setError("GPS is taking too long. Move near a window and try again, or drop the pin on the map.");
+          startManualPin();
+        } else {
+          setError("Could not get your location. Please try again, or drop the pin on the map.");
+          startManualPin();
+        }
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+  }
+
+  function startManualPin() {
+    // Centre on the existing pin, or India view if we have nothing yet.
+    setManual(!pin);
+    setPin((current) => current ?? { lat: 20.5937, lng: 78.9629 });
+    setAccuracy(null);
+    setPhase("adjust");
+  }
+
+  async function confirm() {
+    if (!pin) return;
+    setError("");
+    setPhase("saving");
+    try {
+      await getStore().shareCustomerLocation(token, pin.lat, pin.lng);
+      await reload();
+      setPhase("shared");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save your location.");
+      setPhase("adjust");
+    }
+  }
 
   if (loading) return <p className="loading">Loading your delivery…</p>;
   if (!found) return <LinkNotFound />;
 
   const { delivery: d, shop } = found;
+  const shared = d.customerLat != null && d.customerLng != null;
+
   return (
     <>
       <Brand subtitle={`Your delivery from ${shop?.name ?? "the shop"}`} />
@@ -46,11 +134,110 @@ export default function CustomerLinkPage({
             delivery arrives.
           </p>
         </div>
-        <div className="coming-next">
-          <strong>Live tracking coming next</strong>
-          Soon this page will ask you to share your location and show the rider
-          live on a map. (Features 2–4)
-        </div>
+      </section>
+
+      <section className="card">
+        <h2>Share your location</h2>
+        {phase === "shared" && shared ? (
+          <>
+            <p className="shared-note">Location shared ✓</p>
+            <p className="detail">
+              The shop and rider can now see your pin. Moved or pin looks
+              wrong? Update it below.
+            </p>
+            {pin && <PinMap pin={pin} onChange={setPin} />}
+            <button
+              className="btn btn-secondary"
+              type="button"
+              onClick={locate}
+            >
+              Update my location
+            </button>
+            {pin && (
+              <button
+                className="btn btn-primary"
+                type="button"
+                onClick={confirm}
+              >
+                Save adjusted pin
+              </button>
+            )}
+          </>
+        ) : phase === "adjust" || phase === "saving" ? (
+          <>
+            <p className="detail">
+              Drag the pin (or tap the map) so it sits exactly on your
+              building entrance, then confirm.
+              {accuracy != null && <> GPS accuracy: about {accuracy} m.</>}
+            </p>
+            {pin && <PinMap pin={pin} onChange={setPin} initialZoom={manual ? 5 : 17} />}
+            <button
+              className="btn btn-primary"
+              type="button"
+              onClick={confirm}
+              disabled={phase === "saving" || !pin}
+              aria-busy={phase === "saving"}
+            >
+              {phase === "saving" ? (
+                <>
+                  <Spinner /> Saving location…
+                </>
+              ) : (
+                "Confirm this location"
+              )}
+            </button>
+            <button
+              className="btn btn-secondary"
+              type="button"
+              onClick={locate}
+              disabled={phase === "saving"}
+            >
+              Use my GPS again
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="detail">
+              One tap, so the rider reaches your door without calling for
+              directions. Only this delivery&apos;s shop and rider can see it.
+            </p>
+            <button
+              className="btn btn-primary"
+              type="button"
+              onClick={locate}
+              disabled={phase === "locating"}
+              aria-busy={phase === "locating"}
+            >
+              {phase === "locating" ? (
+                <>
+                  <Spinner /> Getting your location…
+                </>
+              ) : (
+                "📍 Share my location"
+              )}
+            </button>
+            <button
+              className="btn btn-secondary"
+              type="button"
+              onClick={startManualPin}
+              disabled={phase === "locating"}
+            >
+              Drop a pin on the map instead
+            </button>
+          </>
+        )}
+        {error && (
+          <div className="error show" role="alert">
+            {error}
+            {denied && (
+              <>
+                <br />
+                Tip: tap the lock/site icon in the address bar → Permissions →
+                Location → Allow, then tap Share again.
+              </>
+            )}
+          </div>
+        )}
       </section>
       <p className="footer-note">No app needed — this link is your delivery page.</p>
     </>

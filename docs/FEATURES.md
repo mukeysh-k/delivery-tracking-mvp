@@ -6,8 +6,8 @@ start the next one.
 
 | # | Feature | Who it serves | Depends on | Status |
 |---|---|---|---|---|
-| 1 | Shop account + create delivery + customer/rider links | Shop, customer, rider | — | 🚧 Next.js + Supabase live-verified (9/9) and deployed on Vercel — pending real-phone cross-device test |
-| 2 | Customer shares location | Customer, rider | 1 | Planned |
+| 1 | Shop account + create delivery + customer/rider links | Shop, customer, rider | — | ✅ Done — live on Vercel, real-phone tested by Mukeysh 2026-12-18 |
+| 2 | Customer shares location | Customer, rider | 1 | 🚧 Built 2026-12-18 — pending `supabase/feature2-location.sql` run + real-phone test |
 | 3 | Rider live GPS | Rider, shop | 1 | Planned |
 | 4 | Live map for shop and customer | Customer, shop | 2, 3 | Planned |
 | 5 | Distance + ETA | Customer, shop, rider | 4 | Planned |
@@ -33,6 +33,12 @@ start the next one.
   a Google Maps directions link, shop sees "Location shared".
 - **Acceptance test:** customer shares location from their phone; rider link
   shows the pin and opens correct directions in the Google Maps app.
+- **Built:** one-tap GPS share with spinner, permission-denied guidance +
+  manual pin drop, draggable pin adjustment (OpenStreetMap/Leaflet, free, no
+  key — Google Maps arrives with the Feature 4 live map; directions open in
+  the Google Maps app), pin saved via token-only `set_customer_location`
+  RPC, status Created → Location shared, shop dashboard "Location shared ✓"
+  + View pin, rider directions link, customer can update the pin.
 
 ## Feature 3 — Rider live GPS
 
