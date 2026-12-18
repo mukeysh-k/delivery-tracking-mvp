@@ -1,0 +1,138 @@
+// Logic tests for Feature 1. Run: npm test
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { DemoStore, memoryStorage } from "../lib/demo-store";
+import {
+  generateDeliveryCode,
+  generateDeliveryId,
+  generateToken,
+  isValidMobile,
+  normalizeMobile,
+} from "../lib/ids";
+
+test("delivery ID format DLV-XXXXXX, unambiguous alphabet", () => {
+  for (let i = 0; i < 200; i++) {
+    assert.match(
+      generateDeliveryId(),
+      /^DLV-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/,
+    );
+  }
+});
+
+test("delivery ID avoids existing IDs", () => {
+  const existing = Array.from({ length: 500 }, () => generateDeliveryId());
+  assert.ok(!existing.includes(generateDeliveryId(existing)));
+});
+
+test("delivery code is always 4 digits", () => {
+  for (let i = 0; i < 500; i++) assert.match(generateDeliveryCode(), /^\d{4}$/);
+});
+
+test("tokens are 32 URL-safe chars and unique", () => {
+  const seen = new Set<string>();
+  for (let i = 0; i < 500; i++) {
+    const t = generateToken();
+    assert.match(t, /^[A-Za-z0-9_-]{32}$/);
+    assert.ok(!seen.has(t));
+    seen.add(t);
+  }
+});
+
+test("mobile normalization and validation", () => {
+  assert.equal(normalizeMobile("+91 98765 43210"), "9876543210");
+  assert.equal(normalizeMobile("09876543210"), "9876543210");
+  assert.ok(isValidMobile("9876543210"));
+  assert.ok(!isValidMobile("1234567890"));
+  assert.ok(!isValidMobile("98765"));
+});
+
+test("shop sign-up, duplicate rejected, login again", async () => {
+  const store = new DemoStore(memoryStorage());
+  const shop = await store.signUpShop("Sharma Kirana", "98765 43210");
+  assert.equal((await store.currentShop())?.id, shop.id);
+  await assert.rejects(() => store.signUpShop("Other", "9876543210"), /already registered/);
+  await store.logOut();
+  assert.equal(await store.currentShop(), null);
+  assert.equal((await store.logInShop("+919876543210")).id, shop.id);
+  await assert.rejects(() => store.logInShop("9000000001"), /No shop found/);
+});
+
+test("create delivery, validation, dashboard order, role-locked tokens", async () => {
+  const store = new DemoStore(memoryStorage());
+  const shop = await store.signUpShop("Sharma Kirana", "9876543210");
+  const delivery = await store.createDelivery(shop.id, {
+    customerName: "Priya Sharma",
+    customerMobile: "9812345678",
+    riderName: "Ramesh",
+    riderMobile: "9898765432",
+    pickupNote: "Shop counter",
+    dropNote: "Green Heights B",
+    orderRef: "Bill 123",
+  });
+  assert.match(delivery.id, /^DLV-/);
+  assert.match(delivery.code, /^\d{4}$/);
+  assert.notEqual(delivery.customerToken, delivery.riderToken);
+  assert.equal(delivery.status, "Created");
+
+  const base = {
+    customerName: "A",
+    customerMobile: "9812345678",
+    riderName: "B",
+    riderMobile: "9898765432",
+    pickupNote: "x",
+    dropNote: "y",
+  };
+  await assert.rejects(
+    () => store.createDelivery(shop.id, { ...base, customerMobile: "123" }),
+    /customer mobile/,
+  );
+  await assert.rejects(
+    () => store.createDelivery(shop.id, { ...base, riderName: " " }),
+    /rider name/,
+  );
+  await assert.rejects(
+    () => store.createDelivery(shop.id, { ...base, dropNote: "" }),
+    /drop note/,
+  );
+  await assert.rejects(
+    () => store.createDelivery("shop_missing", base),
+    /log in/,
+  );
+
+  const second = await store.createDelivery(shop.id, {
+    ...base,
+    customerName: "Amit",
+    customerMobile: "9812345679",
+  });
+  const list = await store.listDeliveries(shop.id);
+  assert.equal(list.length, 2);
+  assert.ok(list[0].createdAt >= list[1].createdAt);
+  assert.equal((await store.listDeliveries("another-shop")).length, 0);
+  assert.notEqual(second.id, delivery.id);
+
+  // Tokens open only their own role page.
+  assert.equal(
+    (await store.findByToken("customer", delivery.customerToken))?.delivery.id,
+    delivery.id,
+  );
+  assert.equal(
+    (await store.findByToken("rider", delivery.riderToken))?.delivery.id,
+    delivery.id,
+  );
+  assert.equal(await store.findByToken("rider", delivery.customerToken), null);
+  assert.equal(await store.findByToken("customer", delivery.riderToken), null);
+
+  // Tampered / short / empty tokens are rejected.
+  const tampered =
+    delivery.customerToken.slice(0, -1) +
+    (delivery.customerToken.endsWith("A") ? "B" : "A");
+  assert.equal(await store.findByToken("customer", tampered), null);
+  assert.equal(await store.findByToken("customer", "short"), null);
+  assert.equal(await store.findByToken("customer", ""), null);
+
+  // Customer view has the code and shop/rider names.
+  const found = await store.findByToken("customer", delivery.customerToken);
+  assert.equal(found?.shop?.name, "Sharma Kirana");
+  assert.equal(found?.delivery.riderName, "Ramesh");
+  assert.match(found!.delivery.code, /^\d{4}$/);
+});

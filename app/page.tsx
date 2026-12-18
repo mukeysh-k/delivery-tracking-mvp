@@ -1,0 +1,182 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState, type FormEvent } from "react";
+import { Brand, DeliveryCard, useToast } from "@/components/ui";
+import { getStore } from "@/lib/store";
+import type { Delivery, Shop } from "@/lib/types";
+
+export default function HomePage() {
+  const [shop, setShop] = useState<Shop | null>(null);
+  const [deliveries, setDeliveries] = useState<Delivery[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [justCreated, setJustCreated] = useState<string | null>(null);
+  const { toast, node: toastNode } = useToast();
+
+  async function refresh() {
+    const store = getStore();
+    const current = await store.currentShop();
+    setShop(current);
+    setDeliveries(current ? await store.listDeliveries(current.id) : []);
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    const created = sessionStorage.getItem("dtmvp_just_created");
+    if (created) {
+      setJustCreated(created);
+      sessionStorage.removeItem("dtmvp_just_created");
+    }
+    void refresh();
+  }, []);
+
+  if (loading) return <p className="loading">Loading…</p>;
+  if (!shop) return <AuthPage onDone={refresh} />;
+
+  return (
+    <>
+      <div className="topbar">
+        <div>
+          <p className="shop-name">{shop.name}</p>
+          <p className="shop-mobile">Shop mobile: {shop.mobile}</p>
+        </div>
+        <button
+          type="button"
+          className="link-btn"
+          onClick={async () => {
+            await getStore().logOut();
+            await refresh();
+          }}
+        >
+          Log out
+        </button>
+      </div>
+
+      <Link className="btn btn-primary" href="/new">
+        + Create delivery
+      </Link>
+
+      <p className="subtitle" style={{ marginTop: 20 }}>
+        {deliveries.length
+          ? `${deliveries.length} ${deliveries.length === 1 ? "delivery" : "deliveries"}, newest first`
+          : "No deliveries yet"}
+      </p>
+
+      {justCreated && (
+        <div className="success">
+          Delivery <strong>{justCreated}</strong> created ✓ Send the customer
+          link and rider link below on WhatsApp.
+        </div>
+      )}
+
+      {deliveries.length ? (
+        deliveries.map((d) => (
+          <DeliveryCard key={d.id} delivery={d} shop={shop} toast={toast} />
+        ))
+      ) : (
+        <div className="card empty">
+          Tap <strong>Create delivery</strong> to make your first customer and
+          rider links.
+        </div>
+      )}
+
+      <p className="footer-note">
+        Demo mode: links open on this device only, until Supabase is connected.
+      </p>
+      {toastNode}
+    </>
+  );
+}
+
+function AuthPage({ onDone }: { onDone: () => Promise<void> }) {
+  const [error, setError] = useState("");
+
+  async function handle(
+    event: FormEvent<HTMLFormElement>,
+    action: (data: FormData) => Promise<unknown>,
+  ) {
+    event.preventDefault();
+    setError("");
+    try {
+      await action(new FormData(event.currentTarget));
+      await onDone();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    }
+  }
+
+  return (
+    <>
+      <Brand subtitle="For local shops, restaurants and pharmacies. Create a delivery, send two links — customer and rider need no app." />
+      <section className="card">
+        <h2>Create your shop account</h2>
+        <form
+          noValidate
+          onSubmit={(e) =>
+            handle(e, (data) =>
+              getStore().signUpShop(
+                String(data.get("shopName") ?? ""),
+                String(data.get("mobile") ?? ""),
+              ),
+            )
+          }
+        >
+          <label htmlFor="shop-name">Shop name</label>
+          <input
+            id="shop-name"
+            name="shopName"
+            autoComplete="organization"
+            placeholder="e.g. Sharma Kirana Store"
+            required
+          />
+          <label htmlFor="shop-mobile">Mobile number</label>
+          <input
+            id="shop-mobile"
+            name="mobile"
+            inputMode="numeric"
+            autoComplete="tel"
+            placeholder="10-digit mobile"
+            required
+          />
+          <button className="btn btn-primary" type="submit">
+            Create shop account
+          </button>
+        </form>
+
+        <div className="divider">already have a shop?</div>
+
+        <form
+          noValidate
+          onSubmit={(e) =>
+            handle(e, (data) =>
+              getStore().logInShop(String(data.get("mobile") ?? "")),
+            )
+          }
+        >
+          <label htmlFor="login-mobile">Mobile number</label>
+          <input
+            id="login-mobile"
+            name="mobile"
+            inputMode="numeric"
+            autoComplete="tel"
+            placeholder="10-digit mobile"
+            required
+          />
+          <button className="btn btn-secondary" type="submit">
+            Log in
+          </button>
+        </form>
+
+        {error && (
+          <div className="error show" role="alert">
+            {error}
+          </div>
+        )}
+      </section>
+      <p className="footer-note">
+        Demo mode: your shop is saved only on this device. Real mobile login
+        comes with Supabase in the next step.
+      </p>
+    </>
+  );
+}

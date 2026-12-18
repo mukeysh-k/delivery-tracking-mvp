@@ -1,0 +1,176 @@
+-- Delivery Tracking MVP — Supabase schema (Feature 1, ready for Features 2-3)
+-- ============================================================================
+-- How to use (when Mukeysh creates the free Supabase project):
+--   1. Supabase dashboard -> SQL Editor -> paste this whole file -> Run.
+--   2. Copy the project URL + anon key into .env.local (see .env.example).
+--   3. The app then swaps its demo store for Supabase (same interface).
+--
+-- Login decision (flagged for Mukeysh, not silently changed):
+--   User story says "create my shop account with my mobile number".
+--   Supabase phone-OTP login needs a paid SMS provider, which breaks
+--   free-first. Recommended: mobile number as the shop identity +
+--   password via Supabase Auth. The mobile column below stays unique
+--   either way.
+--
+-- Security model:
+--   * Row Level Security is ON for every table. No public table access.
+--   * A logged-in shop owner can only see/change their own shop + deliveries.
+--   * Customer/rider links work WITHOUT login through one narrow door:
+--     the get_delivery_by_token() RPC below. It checks the unguessable
+--     token and returns only the fields that role may see.
+--     The rider result NEVER includes the delivery code.
+-- ============================================================================
+
+create extension if not exists pgcrypto;
+
+-- ---------------------------------------------------------------- shops ----
+create table if not exists public.shops (
+  id          uuid primary key default gen_random_uuid(),
+  owner_id    uuid not null unique references auth.users (id) on delete cascade,
+  name        text not null check (char_length(trim(name)) > 0),
+  mobile      text not null unique check (mobile ~ '^[6-9][0-9]{9}$'),
+  created_at  timestamptz not null default now()
+);
+
+comment on table public.shops is
+  'One row per shop. owner_id is the Supabase Auth user who owns the shop.';
+
+-- ------------------------------------------------------------ deliveries ----
+create table if not exists public.deliveries (
+  id                text primary key check (id ~ '^DLV-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$'),
+  shop_id           uuid not null references public.shops (id) on delete cascade,
+  customer_name     text not null check (char_length(trim(customer_name)) > 0),
+  customer_mobile   text not null check (customer_mobile ~ '^[6-9][0-9]{9}$'),
+  rider_name        text not null check (char_length(trim(rider_name)) > 0),
+  rider_mobile      text not null check (rider_mobile ~ '^[6-9][0-9]{9}$'),
+  pickup_note       text not null check (char_length(trim(pickup_note)) > 0),
+  drop_note         text not null check (char_length(trim(drop_note)) > 0),
+  order_ref         text not null default '',
+  -- 4-digit proof code. Shown only on the customer link; rider enters it
+  -- on arrival (Feature 6). Never returned to the rider role.
+  code              text not null check (code ~ '^[0-9]{4}$'),
+  -- Unguessable link tokens (32 URL-safe chars, 192 bits of randomness).
+  customer_token    text not null unique check (char_length(customer_token) >= 32),
+  rider_token       text not null unique check (char_length(rider_token) >= 32),
+  status            text not null default 'Created'
+                    check (status in ('Created', 'Location shared', 'Rider started',
+                                      'On the way', 'Delivered', 'Cancelled')),
+  created_at        timestamptz not null default now(),
+  -- Feature 2: customer-shared pin.
+  customer_lat      double precision check (customer_lat between -90 and 90),
+  customer_lng      double precision check (customer_lng between -180 and 180),
+  -- Feature 3: rider live GPS (updated every 5-10 s while active).
+  rider_lat                 double precision check (rider_lat between -90 and 90),
+  rider_lng                 double precision check (rider_lng between -180 and 180),
+  rider_location_updated_at timestamptz
+);
+
+create index if not exists deliveries_shop_created_idx
+  on public.deliveries (shop_id, created_at desc);
+
+comment on table public.deliveries is
+  'One row per delivery tracking. Tokens are the only credential for customer/rider link pages.';
+
+-- ------------------------------------------------------------------- RLS ----
+alter table public.shops enable row level security;
+alter table public.deliveries enable row level security;
+
+-- No policies for anon: direct table access from the browser is denied.
+-- (The token RPC below is the only anonymous door, and it is narrow.)
+
+-- Shop owner: full control of their own shop row only.
+drop policy if exists "owner manages own shop" on public.shops;
+create policy "owner manages own shop"
+  on public.shops
+  for all
+  to authenticated
+  using (owner_id = auth.uid())
+  with check (owner_id = auth.uid());
+
+-- Shop owner: full control of deliveries belonging to their shop only.
+drop policy if exists "owner manages own deliveries" on public.deliveries;
+create policy "owner manages own deliveries"
+  on public.deliveries
+  for all
+  to authenticated
+  using (
+    shop_id in (select id from public.shops where owner_id = auth.uid())
+  )
+  with check (
+    shop_id in (select id from public.shops where owner_id = auth.uid())
+  );
+
+-- ------------------------------------------------- token lookup (no login) --
+-- Returns one delivery as JSON, with role-appropriate fields only.
+--   role = 'customer' -> includes code, rider name, shop name.
+--   role = 'rider'    -> pickup/drop notes etc., and NO code, ever.
+-- Returns null when the token does not match that role (tampered links,
+-- customer token on rider page, etc.), so the app shows "Link not found".
+create or replace function public.get_delivery_by_token(p_role text, p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  d public.deliveries%rowtype;
+  v_shop_name text;
+begin
+  if p_token is null or char_length(p_token) < 20 then
+    return null;
+  end if;
+
+  if p_role = 'customer' then
+    select * into d from public.deliveries where customer_token = p_token;
+  elsif p_role = 'rider' then
+    select * into d from public.deliveries where rider_token = p_token;
+  else
+    return null;
+  end if;
+
+  if not found then
+    return null;
+  end if;
+
+  select name into v_shop_name from public.shops where id = d.shop_id;
+
+  if p_role = 'customer' then
+    return jsonb_build_object(
+      'id', d.id,
+      'shop_name', v_shop_name,
+      'rider_name', d.rider_name,
+      'code', d.code,
+      'status', d.status,
+      'created_at', d.created_at,
+      'rider_lat', d.rider_lat,
+      'rider_lng', d.rider_lng,
+      'rider_location_updated_at', d.rider_location_updated_at
+    );
+  else
+    -- Rider view: deliberately no 'code' key.
+    return jsonb_build_object(
+      'id', d.id,
+      'shop_name', v_shop_name,
+      'customer_name', d.customer_name,
+      'pickup_note', d.pickup_note,
+      'drop_note', d.drop_note,
+      'order_ref', d.order_ref,
+      'status', d.status,
+      'created_at', d.created_at,
+      'customer_lat', d.customer_lat,
+      'customer_lng', d.customer_lng
+    );
+  end if;
+end;
+$$;
+
+comment on function public.get_delivery_by_token(text, text) is
+  'Anonymous customer/rider link lookup by unguessable token. Rider result never includes the delivery code.';
+
+revoke all on function public.get_delivery_by_token(text, text) from public;
+grant execute on function public.get_delivery_by_token(text, text) to anon, authenticated;
+
+-- --------------------------------------------------------------- Realtime ---
+-- Features 3-4 and 7 stream rider location / status / chat via Supabase
+-- Realtime. Uncomment when those features are built (RLS still applies):
+-- alter publication supabase_realtime add table public.deliveries;

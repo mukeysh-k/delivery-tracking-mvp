@@ -1,0 +1,197 @@
+/**
+ * DEMO data layer — clearly labelled, temporary.
+ *
+ * Stores shops + deliveries in localStorage on this device only, because
+ * no Supabase project/keys exist yet. Links therefore open only on the
+ * same device/browser. This is NOT the agreed production stack; it exists
+ * so Feature 1 screens and flows can be tested before accounts are created.
+ * The Supabase implementation will satisfy the same DeliveryStore interface.
+ */
+import {
+  generateDeliveryCode,
+  generateDeliveryId,
+  generateToken,
+  isValidMobile,
+  normalizeMobile,
+} from "./ids";
+import type {
+  CreateDeliveryInput,
+  Delivery,
+  DeliveryStore,
+  Role,
+  Shop,
+  TokenLookup,
+} from "./types";
+
+const STORAGE_KEY = "dtmvp_demo_v1";
+const SESSION_KEY = "dtmvp_demo_session_v1";
+
+export interface StorageAdapter {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export function memoryStorage(): StorageAdapter {
+  const data = new Map<string, string>();
+  return {
+    getItem: (k) => (data.has(k) ? data.get(k)! : null),
+    setItem: (k, v) => void data.set(k, String(v)),
+    removeItem: (k) => void data.delete(k),
+  };
+}
+
+interface DemoDb {
+  shops: Shop[];
+  deliveries: Delivery[];
+}
+
+export class DemoStore implements DeliveryStore {
+  readonly mode = "demo" as const;
+  private storage: StorageAdapter;
+
+  constructor(storage?: StorageAdapter) {
+    this.storage =
+      storage ??
+      (typeof localStorage !== "undefined" ? localStorage : memoryStorage());
+  }
+
+  private load(): DemoDb {
+    try {
+      const parsed = JSON.parse(this.storage.getItem(STORAGE_KEY) ?? "null");
+      if (parsed && Array.isArray(parsed.shops) && Array.isArray(parsed.deliveries)) {
+        return parsed as DemoDb;
+      }
+    } catch {
+      // fall through to empty
+    }
+    return { shops: [], deliveries: [] };
+  }
+
+  private save(db: DemoDb): void {
+    this.storage.setItem(STORAGE_KEY, JSON.stringify(db));
+  }
+
+  async signUpShop(shopName: string, mobile: string): Promise<Shop> {
+    const name = String(shopName ?? "").trim();
+    if (!name) throw new Error("Please enter your shop name.");
+    if (!isValidMobile(mobile)) {
+      throw new Error("Please enter a valid 10-digit mobile number.");
+    }
+    const db = this.load();
+    const normalized = normalizeMobile(mobile);
+    if (db.shops.some((s) => s.mobile === normalized)) {
+      throw new Error("This mobile is already registered. Please log in instead.");
+    }
+    const shop: Shop = {
+      id: `shop_${generateToken().slice(0, 16)}`,
+      name,
+      mobile: normalized,
+      createdAt: new Date().toISOString(),
+    };
+    db.shops.push(shop);
+    this.save(db);
+    this.storage.setItem(SESSION_KEY, shop.id);
+    return shop;
+  }
+
+  async logInShop(mobile: string): Promise<Shop> {
+    if (!isValidMobile(mobile)) {
+      throw new Error("Please enter a valid 10-digit mobile number.");
+    }
+    const normalized = normalizeMobile(mobile);
+    const shop = this.load().shops.find((s) => s.mobile === normalized);
+    if (!shop) {
+      throw new Error(
+        "No shop found with this mobile on this device. Please sign up first.",
+      );
+    }
+    this.storage.setItem(SESSION_KEY, shop.id);
+    return shop;
+  }
+
+  async currentShop(): Promise<Shop | null> {
+    const id = this.storage.getItem(SESSION_KEY);
+    if (!id) return null;
+    return this.load().shops.find((s) => s.id === id) ?? null;
+  }
+
+  async logOut(): Promise<void> {
+    this.storage.removeItem(SESSION_KEY);
+  }
+
+  async createDelivery(
+    shopId: string,
+    input: CreateDeliveryInput,
+  ): Promise<Delivery> {
+    const fields = {
+      customerName: String(input.customerName ?? "").trim(),
+      customerMobile: normalizeMobile(input.customerMobile),
+      riderName: String(input.riderName ?? "").trim(),
+      riderMobile: normalizeMobile(input.riderMobile),
+      pickupNote: String(input.pickupNote ?? "").trim(),
+      dropNote: String(input.dropNote ?? "").trim(),
+      orderRef: String(input.orderRef ?? "").trim(),
+    };
+    if (!fields.customerName) throw new Error("Please enter the customer name.");
+    if (!isValidMobile(fields.customerMobile)) {
+      throw new Error("Please enter a valid customer mobile number.");
+    }
+    if (!fields.riderName) throw new Error("Please enter the rider name.");
+    if (!isValidMobile(fields.riderMobile)) {
+      throw new Error("Please enter a valid rider mobile number.");
+    }
+    if (!fields.pickupNote) {
+      throw new Error("Please enter a pickup note (where the rider picks up).");
+    }
+    if (!fields.dropNote) {
+      throw new Error("Please enter a drop note (where the rider delivers).");
+    }
+
+    const db = this.load();
+    if (!db.shops.some((s) => s.id === shopId)) {
+      throw new Error("Please log in as a shop first.");
+    }
+    const delivery: Delivery = {
+      ...fields,
+      id: generateDeliveryId(db.deliveries.map((d) => d.id)),
+      shopId,
+      code: generateDeliveryCode(),
+      customerToken: generateToken(),
+      riderToken: generateToken(),
+      status: "Created",
+      createdAt: new Date().toISOString(),
+      customerLat: null,
+      customerLng: null,
+      riderLat: null,
+      riderLng: null,
+      riderLocationUpdatedAt: null,
+    };
+    db.deliveries.push(delivery);
+    this.save(db);
+    return delivery;
+  }
+
+  async listDeliveries(shopId: string): Promise<Delivery[]> {
+    return this.load()
+      .deliveries.filter((d) => d.shopId === shopId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  /** Role matters: a customer token must not open the rider page and vice versa. */
+  async findByToken(role: Role, token: string): Promise<TokenLookup | null> {
+    if (!token || typeof token !== "string" || token.length < 20) return null;
+    const key =
+      role === "customer"
+        ? "customerToken"
+        : role === "rider"
+          ? "riderToken"
+          : null;
+    if (!key) return null;
+    const db = this.load();
+    const delivery = db.deliveries.find((d) => d[key] === token);
+    if (!delivery) return null;
+    const shop = db.shops.find((s) => s.id === delivery.shopId) ?? null;
+    return { delivery, shop };
+  }
+}

@@ -31,13 +31,14 @@ proves the product:
 
 | Job | What we use | Cost |
 |---|---|---|
+| Frontend | Next.js (App Router, TypeScript, PWA-ready) | Free / open source |
 | Rider's location | Phone GPS via browser Geolocation API | Free |
 | Sending it live to shop + customer | Supabase Realtime | Free up to 2M messages/month, then from the $25 plan |
 | Showing the map | Google Maps JavaScript API | 70,000 free map loads/month in India |
 | Road distance and ETA | Google Routes API (Compute Routes) | 70,000 free calls/month in India, then $1.50 per 1,000 |
 | Turn-by-turn directions | Link that opens the Google Maps app | Free |
 | Database + shop login | Supabase (Postgres + Auth) | Free tier |
-| Hosting | Static hosting (e.g. Cloudflare Pages) | Free tier |
+| Hosting | Vercel or Cloudflare (Next.js-friendly) | Free tier |
 
 ### Free-tier traps we design around
 
@@ -79,20 +80,44 @@ will live in environment/config files that are never committed.
 
 ## Status
 
-🚧 **Feature 1 built in demo mode** — shop sign-up/login, create delivery,
-customer + rider links, dashboard. Data is saved in the browser's
-`localStorage` on one device only, so links open only on that same
-device/browser until Supabase is connected. Location, maps and live
-tracking are placeholders (Features 2–4). Feature 1 still needs a
-real-phone test before it counts as done.
+🚧 **Feature 1 rebuilt in Next.js, demo mode** — shop sign-up/login, create
+delivery, customer + rider links, dashboard. The frontend is Next.js
+(App Router + TypeScript) as agreed. Data is still saved in the browser's
+`localStorage` on one device only, because no Supabase project exists yet —
+so links open only on that same device/browser until Supabase is connected.
+Location, maps and live tracking are placeholders (Features 2–4).
+Feature 1 still needs a real-phone test before it counts as done.
+
+### Next step: connect Supabase (free)
+
+1. Create a free project at supabase.com (Mukeysh's account).
+2. In the Supabase dashboard, open **SQL Editor**, paste
+   [`supabase/schema.sql`](supabase/schema.sql), and run it. It creates the
+   `shops` and `deliveries` tables, Row Level Security (a shop sees only
+   its own deliveries), and the secure token-lookup function customer/rider
+   links use without login — the rider result never includes the code.
+3. Copy `.env.example` to `.env.local` and fill in
+   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   (Project Settings → API). Never commit `.env.local`.
+4. Then the demo data layer (`lib/demo-store.ts`) is swapped for the
+   Supabase implementation behind the same interface (`lib/types.ts`),
+   and links work on any phone.
+
+**Login decision for Mukeysh:** the user story says shop account "with my
+mobile number". Supabase phone-OTP login needs a paid SMS provider, which
+breaks free-first. Recommended: mobile number as the shop identity +
+password via Supabase Auth. This is flagged, not silently changed — the
+user story stays as written until Mukeysh decides.
 
 ## Run / test locally
 
-No build step. From this folder:
-
 ```bash
-python3 -m http.server 8765
-# open http://127.0.0.1:8765/
+npm install
+npm run dev        # open http://127.0.0.1:3000/
+npm test           # logic tests (IDs, codes, tokens, validation, rejection)
+npm run typecheck
+npm run build      # production build
+npm run start      # serve the production build
 ```
 
 Test flow: create a shop account (shop name + mobile) → **Create delivery**
@@ -100,16 +125,26 @@ Test flow: create a shop account (shop name + mobile) → **Create delivery**
 the 4-digit code and the rider page does not → change one character in a
 link and confirm "Link not found" → log out and log in again with the mobile.
 
-Headless logic tests (IDs, codes, tokens, validation, token rejection):
+### Hosting note
 
-```bash
-node tests/store.test.js
-```
+Use a Next.js-friendly free host — **Vercel** or **Cloudflare** — so the
+`/c/[token]` and `/r/[token]` routes work as real URLs. GitHub Pages only
+serves static files; it would need a static export and the token routes
+would need workarounds, so it is not recommended for this app.
 
 ## Project layout
 
-- `index.html`, `css/styles.css` — mobile-first static app shell
-- `js/app.js` — pages and hash routing (`#/`, `#/new`, `#/c/<token>`, `#/r/<token>`)
-- `js/store.js` — data layer; demo `localStorage` now, Supabase later
-- `js/config.js` — empty Supabase / Google Maps placeholders, no secrets
-- `tests/store.test.js` — Feature 1 logic tests
+- `app/page.tsx` — shop sign-up/login + dashboard (`/`)
+- `app/new/page.tsx` — create delivery (`/new`)
+- `app/c/[token]/page.tsx` — customer link page, no login, shows the code
+- `app/r/[token]/page.tsx` — rider link page, no login, never shows the code
+- `app/layout.tsx`, `app/globals.css` — shell, demo banner, mobile-first styles
+- `components/ui.tsx` — shared UI (brand, delivery card, copy/WhatsApp actions)
+- `lib/types.ts` — typed data-layer contract pages depend on
+- `lib/demo-store.ts` — demo `localStorage` implementation, clearly labelled
+- `lib/supabase.ts` — Supabase client from env vars, unused until keys exist
+- `lib/store.ts` — picks demo vs Supabase store
+- `lib/ids.ts` — delivery IDs, codes, tokens, mobile validation
+- `supabase/schema.sql` — tables, RLS policies, token-lookup RPC, ready to run
+- `tests/store.test.ts` — Feature 1 logic tests (`npm test`)
+- `.env.example` — empty Supabase / Google Maps placeholders, no secrets
