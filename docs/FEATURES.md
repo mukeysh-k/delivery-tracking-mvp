@@ -10,7 +10,7 @@ start the next one.
 | 2 | Customer shares location | Customer, rider | 1 | ✅ Done — live-verified 12/12, real-phone tested by Mukeysh 2026-12-18 |
 | 3 | Rider live GPS | Rider, shop | 1 | ✅ Done — live-verified 15/15, real-ride tested by Mukeysh 2026-12-18 |
 | 4 | Live map for shop and customer | Customer, shop | 2, 3 | ✅ Done — OpenStreetMap, phone tested by Mukeysh 2026-12-18 |
-| 5 | Distance + ETA | Customer, shop, rider | 4 | 🚧 Built 2026-12-18 — estimate fallback live; road ETA pending free ORS key in Vercel + phone test |
+| 5 | Distance + ETA | Customer, shop, rider | 4 | 🚧 Built + road ETA live-verified 2026-12-18 (ORS key in Vercel as ORS_API_KEY, server route) — pending Mukeysh phone test |
 | 6 | Status + delivery code proof | Shop, rider, customer | 1, 3 | Planned |
 | 7 | In-delivery chat | Customer, rider, shop | 1 | Planned |
 | 8 | WhatsApp share links | Shop | 1 | Planned |
@@ -79,7 +79,7 @@ start the next one.
 - **Acceptance test:** ETA updates during a ride while routing calls per
   delivery stay in single digits.
 - **Built:** `lib/eta.ts` — OpenRouteService driving route when
-  `NEXT_PUBLIC_ORS_API_KEY` is set, throttled to 1 call / 2 min or 500 m
+  `ORS_API_KEY` env is set (server route /api/eta, key never exposed; endpoint api.heigit.org — old api.openrouteservice.org shut down Nov 2026), throttled to 1 call / 2 min or 500 m
   with local countdown; straight-line estimate fallback (labelled approx.)
   when no key / API fails. Customer + dashboard show "X km away · arriving
   in ~Y min", "Rider is nearby" under 200 m.
