@@ -83,16 +83,17 @@ will live in environment/config files that are never committed.
 🚧 **Feature 1 in Next.js, connected to Supabase** — shop sign-up/login
 (mobile + password), create delivery, customer + rider links, dashboard.
 The free Supabase project exists and `supabase/schema.sql` has been run:
-anonymous table access is denied and the token-lookup RPC answers
-(verified 2026-12-18). With `NEXT_PUBLIC_SUPABASE_URL` /
+anonymous table access is denied, and a live end-to-end check
+(`scripts/verify-supabase.ts`: sign-up, create delivery, customer/rider
+token views, tamper rejection, login again) passes 9/9 (2026-12-18). With `NEXT_PUBLIC_SUPABASE_URL` /
 `NEXT_PUBLIC_SUPABASE_ANON_KEY` set (`.env.local` locally, host env vars in
 production) the app uses Supabase Auth + Postgres; without them it falls
 back to clearly-labelled demo mode. Location, maps and live tracking are
 placeholders (Features 2–4). Feature 1 still needs a real-phone,
 cross-device test before it counts as done.
 
-**One dashboard setting is required:** Authentication → Providers → Email →
-**"Confirm email" OFF**. Shop login is mobile + password to stay free-first
+**One dashboard setting is required (done on Mukeysh's project):**
+Authentication → Providers → Email → **"Confirm email" OFF**. Shop login is mobile + password to stay free-first
 (phone OTP needs a paid SMS provider); the mobile maps to an internal
 synthetic email in Supabase Auth, so a confirmation mail could never
 arrive. Trade-off: no email password-reset for shops yet — a forgotten
