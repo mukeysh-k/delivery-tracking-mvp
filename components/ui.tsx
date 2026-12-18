@@ -1,8 +1,14 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { isDemoMode } from "@/lib/store";
 import type { Delivery, Role, Shop } from "@/lib/types";
+
+const LiveMap = dynamic(() => import("@/components/LiveMap"), {
+  ssr: false,
+  loading: () => <p className="loading">Loading live map…</p>,
+});
 
 /** Small loading spinner shown inside a button while a submit is in flight. */
 export function Spinner() {
@@ -245,6 +251,7 @@ export function DeliveryCard({
   const [links, setLinks] = useState<{ customer: string; rider: string } | null>(
     null,
   );
+  const [showMap, setShowMap] = useState(false);
   useEffect(() => {
     setLinks({
       customer: linkFor("customer", d.customerToken),
@@ -281,6 +288,29 @@ export function DeliveryCard({
       <p className="detail">
         <RiderLiveLine delivery={d} />
       </p>
+      {d.riderLat != null && d.riderLng != null && (
+        <>
+          <button
+            type="button"
+            className="btn btn-secondary btn-small"
+            onClick={() => setShowMap((v) => !v)}
+          >
+            {showMap ? "Hide live map" : "🗺 View live map"}
+          </button>
+          {showMap && (
+            <LiveMap
+              customerPin={
+                d.customerLat != null && d.customerLng != null
+                  ? { lat: d.customerLat, lng: d.customerLng }
+                  : null
+              }
+              riderPin={{ lat: d.riderLat, lng: d.riderLng }}
+              riderState={riderLiveState(d)}
+              height={280}
+            />
+          )}
+        </>
+      )}
       <p className="detail">
         <strong>Customer</strong> {d.customerName} · {d.customerMobile}
       </p>

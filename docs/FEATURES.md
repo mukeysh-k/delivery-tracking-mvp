@@ -8,8 +8,8 @@ start the next one.
 |---|---|---|---|---|
 | 1 | Shop account + create delivery + customer/rider links | Shop, customer, rider | — | ✅ Done — live on Vercel, real-phone tested by Mukeysh 2026-12-18 |
 | 2 | Customer shares location | Customer, rider | 1 | ✅ Done — live-verified 12/12, real-phone tested by Mukeysh 2026-12-18 |
-| 3 | Rider live GPS | Rider, shop | 1 | 🚧 Built + live-verified 15/15 on Supabase 2026-12-18 — pending Mukeysh real-ride phone test |
-| 4 | Live map for shop and customer | Customer, shop | 2, 3 | Planned |
+| 3 | Rider live GPS | Rider, shop | 1 | ✅ Done — live-verified 15/15, real-ride tested by Mukeysh 2026-12-18 |
+| 4 | Live map for shop and customer | Customer, shop | 2, 3 | 🚧 Built 2026-12-18 (OpenStreetMap) — pending Mukeysh phone test; no SQL needed |
 | 5 | Distance + ETA | Customer, shop, rider | 4 | Planned |
 | 6 | Status + delivery code proof | Shop, rider, customer | 1, 3 | Planned |
 | 7 | In-delivery chat | Customer, rider, shop | 1 | Planned |
@@ -63,6 +63,11 @@ start the next one.
   ₹0 with no billing card on file.
 - **Acceptance test:** customer watches the rider pin move without refreshing;
   one map load per page view.
+- **Built:** customer link live map (🏠 customer + 🛵 rider pins, dashed
+  line, smooth marker glide, follow-rider toggle, paused pin greyed) polling
+  every 7 s; shop dashboard "View live map" per delivery (10 s refresh);
+  "Rider has not started yet" state before start. Polling first — Supabase
+  Realtime is a later optimization, marker updates never reload the map.
 
 ## Feature 5 — Distance + ETA
 

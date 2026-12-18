@@ -2,12 +2,17 @@
 
 import dynamic from "next/dynamic";
 import { use, useCallback, useEffect, useState } from "react";
-import { Brand, LinkNotFound, RiderLiveLine, Spinner } from "@/components/ui";
+import { Brand, LinkNotFound, RiderLiveLine, Spinner, riderLiveState } from "@/components/ui";
 import type { Pin } from "@/components/PinMap";
 import { getStore } from "@/lib/store";
 import type { TokenLookup } from "@/lib/types";
 
 // Leaflet needs the browser; load the map only on the client.
+const LiveMap = dynamic(() => import("@/components/LiveMap"), {
+  ssr: false,
+  loading: () => <p className="loading">Loading live map…</p>,
+});
+
 const PinMap = dynamic(() => import("@/components/PinMap"), {
   ssr: false,
   loading: () => <p className="loading">Loading map…</p>,
@@ -46,7 +51,7 @@ export default function CustomerLinkPage({
       await reload();
       setLoading(false);
     })();
-    const t = setInterval(() => void reload(), 10_000);
+    const t = setInterval(() => void reload(), 7_000);
     return () => clearInterval(t);
   }, [reload]);
 
@@ -143,10 +148,21 @@ export default function CustomerLinkPage({
         <p className="detail">
           <RiderLiveLine delivery={d} />
         </p>
-        <p className="detail">
-          This page refreshes itself every few seconds. Live map is coming
-          next (Feature 4).
-        </p>
+        {d.riderLat != null && d.riderLng != null ? (
+          <LiveMap
+            customerPin={
+              d.customerLat != null && d.customerLng != null
+                ? { lat: d.customerLat, lng: d.customerLng }
+                : null
+            }
+            riderPin={{ lat: d.riderLat, lng: d.riderLng }}
+            riderState={riderLiveState(d)}
+          />
+        ) : (
+          <p className="detail">
+            The live map will appear here as soon as your rider starts.
+          </p>
+        )}
       </section>
 
       <section className="card">
