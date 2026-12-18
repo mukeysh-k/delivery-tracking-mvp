@@ -31,6 +31,9 @@ export default function RiderLinkPage({
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const [myPin, setMyPin] = useState<{ lat: number; lng: number } | null>(null);
   const [wakeLockOn, setWakeLockOn] = useState(false);
+  const [code, setCode] = useState("");
+  const [completing, setCompleting] = useState(false);
+  const [completeError, setCompleteError] = useState("");
   const [, setTick] = useState(0);
 
   const watchId = useRef<number | null>(null);
@@ -154,6 +157,25 @@ export default function RiderLinkPage({
     setPhase("idle");
   }
 
+  async function complete() {
+    if (code.trim().length !== 4) {
+      setCompleteError("Enter the customer's 4-digit code.");
+      return;
+    }
+    setCompleting(true);
+    setCompleteError("");
+    try {
+      await getStore().completeDelivery(token, code.trim(), myPin?.lat ?? null, myPin?.lng ?? null);
+      stopWatch();
+      setPhase("idle");
+      await reload();
+    } catch (err) {
+      setCompleteError(err instanceof Error ? err.message : "Could not complete delivery.");
+    } finally {
+      setCompleting(false);
+    }
+  }
+
   // Never keep sharing after leaving the page.
   useEffect(() => {
     return () => {
@@ -217,6 +239,7 @@ export default function RiderLinkPage({
         )}
       </section>
 
+      {d.status !== "Delivered" && d.status !== "Cancelled" && (
       <section className="card">
         <h2>Live GPS sharing</h2>
         {sharing ? (
@@ -288,9 +311,61 @@ export default function RiderLinkPage({
           Refresh
         </button>
       </section>
+      )}
+      {d.status === "Delivered" ? (
+        <section className="card">
+          <p className="shared-note">✅ Delivery completed</p>
+          <p className="detail">
+            Proof recorded{d.deliveredAt ? ` at ${new Date(d.deliveredAt).toLocaleString("en-IN")}` : ""}.
+            Live sharing is off. Thank you!
+          </p>
+        </section>
+      ) : d.status === "Cancelled" ? (
+        <section className="card">
+          <p className="detail">This delivery was cancelled by the shop.</p>
+        </section>
+      ) : (
+        <section className="card">
+          <h2>Complete delivery</h2>
+          <p className="detail">
+            Hand over the parcel, ask the customer for their 4-digit delivery
+            code, and enter it here. This stops live sharing and records
+            proof of delivery.
+          </p>
+          <label htmlFor="delivery-code">Customer delivery code</label>
+          <input
+            id="delivery-code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="4-digit code"
+            maxLength={4}
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+          />
+          <button
+            className="btn btn-primary"
+            type="button"
+            onClick={complete}
+            disabled={completing}
+            aria-busy={completing}
+          >
+            {completing ? (
+              <>
+                <Spinner /> Completing…
+              </>
+            ) : (
+              "✅ Complete delivery"
+            )}
+          </button>
+          {completeError && (
+            <div className="error show" role="alert">
+              {completeError}
+            </div>
+          )}
+        </section>
+      )}
       <p className="footer-note">
-        Ask the customer for their 4-digit delivery code when you hand over the
-        delivery.
+        Never complete a delivery without the customer&apos;s code.
       </p>
     </>
   );

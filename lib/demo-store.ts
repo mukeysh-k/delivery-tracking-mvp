@@ -171,6 +171,10 @@ export class DemoStore implements DeliveryStore {
       riderLng: null,
       riderLocationUpdatedAt: null,
       riderSharing: false,
+      deliveredAt: null,
+      finalLat: null,
+      finalLng: null,
+      codeAttempts: 0,
     };
     db.deliveries.push(delivery);
     this.save(db);
@@ -239,6 +243,43 @@ export class DemoStore implements DeliveryStore {
     const db = this.load();
     const delivery = db.deliveries.find((d) => d.riderToken === token);
     if (!delivery) throw new Error("Link not found.");
+    delivery.riderSharing = false;
+    this.save(db);
+  }
+
+  async completeDelivery(token: string, code: string, lat?: number | null, lng?: number | null): Promise<void> {
+    const db = this.load();
+    const delivery = db.deliveries.find((d) => d.riderToken === token);
+    if (!delivery) throw new Error("Link not found.");
+    if (delivery.status === "Delivered") return;
+    if (delivery.status === "Cancelled") throw new Error("This delivery was cancelled by the shop.");
+    if ((delivery.codeAttempts ?? 0) >= 5) {
+      throw new Error("Too many wrong code attempts. Please ask the shop for help.");
+    }
+    if (code !== delivery.code) {
+      delivery.codeAttempts = (delivery.codeAttempts ?? 0) + 1;
+      this.save(db);
+      throw new Error("Wrong delivery code. Please check with the customer and try again.");
+    }
+    delivery.status = "Delivered";
+    delivery.deliveredAt = new Date().toISOString();
+    delivery.riderSharing = false;
+    delivery.finalLat = lat ?? delivery.riderLat;
+    delivery.finalLng = lng ?? delivery.riderLng;
+    if (lat != null && lng != null) {
+      delivery.riderLat = lat;
+      delivery.riderLng = lng;
+      delivery.riderLocationUpdatedAt = delivery.deliveredAt;
+    }
+    this.save(db);
+  }
+
+  async cancelDelivery(deliveryId: string): Promise<void> {
+    const db = this.load();
+    const delivery = db.deliveries.find((d) => d.id === deliveryId);
+    if (!delivery) throw new Error("Delivery not found.");
+    if (delivery.status === "Delivered") throw new Error("Already delivered.");
+    delivery.status = "Cancelled";
     delivery.riderSharing = false;
     this.save(db);
   }

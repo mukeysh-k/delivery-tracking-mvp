@@ -90,6 +90,19 @@ try {
   try { await store.updateRiderLocation(delivery.customerToken, 28.6, 77.2); }
   catch { customerGpsRejected = true; }
   check("customer token cannot stream rider GPS", customerGpsRejected);
+  // Feature 6: wrong code rejected, correct code completes with proof
+  let wrongCodeRejected = false;
+  try {
+    await store.completeDelivery(delivery.riderToken, delivery.code === "0000" ? "1111" : "0000");
+  } catch { wrongCodeRejected = true; }
+  check("wrong delivery code cannot complete", wrongCodeRejected);
+  await store.completeDelivery(delivery.riderToken, delivery.code, 28.6139, 77.209);
+  const completed = await store.findByToken("customer", delivery.customerToken);
+  check("correct code completes + proof recorded + sharing off",
+    completed?.delivery.status === "Delivered" &&
+    completed?.delivery.riderSharing === false &&
+    completed?.delivery.finalLat === 28.6139 &&
+    Boolean(completed?.delivery.deliveredAt));
   check("customer token cannot open rider view",
     (await store.findByToken("rider", delivery.customerToken)) === null);
 

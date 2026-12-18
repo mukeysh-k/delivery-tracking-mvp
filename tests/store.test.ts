@@ -219,3 +219,32 @@ test("Feature 3: rider GPS updates, status, stop sharing", async () => {
   await assert.rejects(() => store.updateRiderLocation(d.customerToken, 28.6, 77.2));
   await assert.rejects(() => store.updateRiderLocation(d.riderToken, 999, 77.2));
 });
+
+test("Feature 6: code completion, wrong code, cancel", async () => {
+  const store = new DemoStore(memoryStorage());
+  const shop = await store.signUpShop("Code Shop", "9876501236", "secret1");
+  const d = await store.createDelivery(shop.id, {
+    customerName: "Priya", customerMobile: "9812345678",
+    riderName: "Ramesh", riderMobile: "9898989898",
+    pickupNote: "Counter", dropNote: "Gate", orderRef: "",
+  });
+  await store.updateRiderLocation(d.riderToken, 28.61, 77.2);
+  await assert.rejects(() => store.completeDelivery(d.riderToken, "0000" === d.code ? "1111" : "0000"));
+  assert.equal((await store.findByToken("customer", d.customerToken))?.delivery.status, "Rider started");
+  await store.completeDelivery(d.riderToken, d.code, 28.6139, 77.209);
+  const done = await store.findByToken("customer", d.customerToken);
+  assert.equal(done?.delivery.status, "Delivered");
+  assert.equal(done?.delivery.riderSharing, false);
+  assert.equal(done?.delivery.finalLat, 28.6139);
+  assert.ok(done?.delivery.deliveredAt);
+  // GPS blocked after delivery; cancel after delivery rejected
+  await assert.rejects(() => store.updateRiderLocation(d.riderToken, 28.62, 77.21));
+  await assert.rejects(() => store.cancelDelivery(d.id));
+  const d2 = await store.createDelivery(shop.id, {
+    customerName: "Asha", customerMobile: "9812345679",
+    riderName: "Ramesh", riderMobile: "9898989898",
+    pickupNote: "Counter", dropNote: "Gate", orderRef: "",
+  });
+  await store.cancelDelivery(d2.id);
+  assert.equal((await store.findByToken("rider", d2.riderToken))?.delivery.status, "Cancelled");
+});

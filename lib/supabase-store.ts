@@ -63,6 +63,9 @@ interface DeliveryRow {
   rider_lng: number | null;
   rider_location_updated_at: string | null;
   rider_sharing: boolean | null;
+  delivered_at: string | null;
+  final_lat: number | null;
+  final_lng: number | null;
 }
 
 export function shopFromRow(row: ShopRow): Shop {
@@ -97,6 +100,9 @@ export function deliveryFromRow(row: DeliveryRow): Delivery {
     riderLng: row.rider_lng,
     riderLocationUpdatedAt: row.rider_location_updated_at,
     riderSharing: row.rider_sharing ?? false,
+    deliveredAt: row.delivered_at ?? null,
+    finalLat: row.final_lat ?? null,
+    finalLng: row.final_lng ?? null,
   };
 }
 
@@ -136,6 +142,9 @@ export function tokenLookupFromRpc(
     riderLng: num("rider_lng"),
     riderLocationUpdatedAt: str("rider_location_updated_at") || null,
     riderSharing: data.rider_sharing === true,
+    deliveredAt: str("delivered_at") || null,
+    finalLat: num("final_lat"),
+    finalLng: num("final_lng"),
   };
   const shop: Shop | null = data.shop_name
     ? { id: "", name: str("shop_name"), mobile: "", createdAt: "" }
@@ -359,5 +368,30 @@ export class SupabaseStore implements DeliveryStore {
     });
     if (error) throw new Error(error.message);
     if (!data) throw new Error("Link not found.");
+  }
+
+  async completeDelivery(token: string, code: string, lat?: number | null, lng?: number | null): Promise<void> {
+    const { data, error } = await this.client.rpc("complete_delivery", {
+      p_token: token,
+      p_code: code.trim(),
+      p_lat: lat ?? null,
+      p_lng: lng ?? null,
+    });
+    if (error) {
+      if (/function|schema cache|does not exist/i.test(error.message)) {
+        throw new Error("Delivery completion is not switched on yet. Please ask the shop to finish setup.");
+      }
+      throw new Error(error.message);
+    }
+    if (!data) throw new Error("Link not found.");
+  }
+
+  async cancelDelivery(deliveryId: string): Promise<void> {
+    const { error } = await this.client
+      .from("deliveries")
+      .update({ status: "Cancelled", rider_sharing: false })
+      .eq("id", deliveryId)
+      .neq("status", "Delivered");
+    if (error) throw new Error(error.message);
   }
 }

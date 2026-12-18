@@ -143,6 +143,20 @@ export default function CustomerLinkPage({
         </div>
       </section>
 
+      {d.status === "Delivered" && (
+        <section className="card">
+          <p className="shared-note">✅ Delivered</p>
+          <p className="detail">
+            Your delivery is complete{d.deliveredAt ? ` (${new Date(d.deliveredAt).toLocaleString("en-IN")})` : ""}.
+            Thank you for ordering!
+          </p>
+        </section>
+      )}
+      {d.status === "Cancelled" && (
+        <section className="card">
+          <p className="detail">This delivery was cancelled by the shop.</p>
+        </section>
+      )}
       <section className="card">
         <h2>Your rider</h2>
         <p className="detail">

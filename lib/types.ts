@@ -38,6 +38,10 @@ export interface Delivery {
   riderLng: number | null;
   riderLocationUpdatedAt: string | null;
   riderSharing: boolean;
+  deliveredAt: string | null;
+  finalLat: number | null;
+  finalLng: number | null;
+  codeAttempts?: number;
 }
 
 export interface CreateDeliveryInput {
@@ -76,4 +80,7 @@ export interface DeliveryStore {
   /** Feature 3: rider link streams live GPS (no login). */
   updateRiderLocation(token: string, lat: number, lng: number): Promise<void>;
   stopRiderSharing(token: string): Promise<void>;
+  /** Feature 6: rider completes with customer code; shop can cancel. */
+  completeDelivery(token: string, code: string, lat?: number | null, lng?: number | null): Promise<void>;
+  cancelDelivery(deliveryId: string): Promise<void>;
 }

@@ -10,8 +10,8 @@ start the next one.
 | 2 | Customer shares location | Customer, rider | 1 | ✅ Done — live-verified 12/12, real-phone tested by Mukeysh 2026-12-18 |
 | 3 | Rider live GPS | Rider, shop | 1 | ✅ Done — live-verified 15/15, real-ride tested by Mukeysh 2026-12-18 |
 | 4 | Live map for shop and customer | Customer, shop | 2, 3 | ✅ Done — OpenStreetMap, phone tested by Mukeysh 2026-12-18 |
-| 5 | Distance + ETA | Customer, shop, rider | 4 | 🚧 Built + road ETA live-verified 2026-12-18 (ORS key in Vercel as ORS_API_KEY, server route) — pending Mukeysh phone test |
-| 6 | Status + delivery code proof | Shop, rider, customer | 1, 3 | Planned |
+| 5 | Distance + ETA | Customer, shop, rider | 4 | ✅ Done — road ETA live, phone tested by Mukeysh 2026-12-18 |
+| 6 | Status + delivery code proof | Shop, rider, customer | 1, 3 | 🚧 Built 2026-12-18 — pending `supabase/feature6-completion.sql` run + phone test |
 | 7 | In-delivery chat | Customer, rider, shop | 1 | Planned |
 | 8 | WhatsApp share links | Shop | 1 | Planned |
 | 9 | API / webhook for integrating apps | Integrating app | 1, 6 | Planned |
@@ -92,6 +92,10 @@ start the next one.
   delivery history.
 - **Acceptance test:** wrong code cannot complete a delivery; correct code
   completes it, stops sharing, and updates every page.
+- **Built:** rider code entry (5 wrong attempts locks), `complete_delivery`
+  RPC records delivered_at + final location proof and stops sharing,
+  customer Delivered banner, dashboard active/history split + proof
+  location link + shop cancel.
 
 ## Feature 7 — In-delivery chat
 

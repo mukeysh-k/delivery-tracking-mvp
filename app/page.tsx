@@ -72,9 +72,27 @@ export default function HomePage() {
       )}
 
       {deliveries.length ? (
-        deliveries.map((d) => (
-          <DeliveryCard key={d.id} delivery={d} shop={shop} toast={toast} />
-        ))
+        <>
+          {deliveries
+            .filter((d) => d.status !== "Delivered" && d.status !== "Cancelled")
+            .map((d) => (
+              <DeliveryCard key={d.id} delivery={d} shop={shop} toast={toast} />
+            ))}
+          {deliveries.some(
+            (d) => d.status === "Delivered" || d.status === "Cancelled",
+          ) && (
+            <>
+              <p className="subtitle" style={{ marginTop: 24 }}>
+                History
+              </p>
+              {deliveries
+                .filter((d) => d.status === "Delivered" || d.status === "Cancelled")
+                .map((d) => (
+                  <DeliveryCard key={d.id} delivery={d} shop={shop} toast={toast} />
+                ))}
+            </>
+          )}
+        </>
       ) : (
         <div className="card empty">
           Tap <strong>Create delivery</strong> to make your first customer and

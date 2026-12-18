@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { isDemoMode } from "@/lib/store";
+import { getStore, isDemoMode } from "@/lib/store";
 import type { Delivery, Role, Shop } from "@/lib/types";
 import { distanceKm, formatDistance } from "@/lib/geo";
 import { fetchEta, type Eta } from "@/lib/eta";
@@ -347,7 +347,42 @@ export function DeliveryCard({
       <p className="detail">
         <strong>Drop</strong> {d.dropNote}
       </p>
-      {links && (
+      {d.status === "Delivered" && (
+        <p className="detail">
+          <span className="shared-note">✅ Delivered</span>
+          {d.deliveredAt ? ` · ${formatTime(d.deliveredAt)}` : ""}
+          {d.finalLat != null && d.finalLng != null && (
+            <>
+              {" "}
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${d.finalLat},${d.finalLng}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Proof location
+              </a>
+            </>
+          )}
+        </p>
+      )}
+      {d.status !== "Delivered" && d.status !== "Cancelled" && (
+        <button
+          type="button"
+          className="link-btn"
+          onClick={async () => {
+            if (!window.confirm(`Cancel delivery ${d.id}?`)) return;
+            try {
+              await getStore().cancelDelivery(d.id);
+              toast(`Delivery ${d.id} cancelled`);
+            } catch (err) {
+              toast(err instanceof Error ? err.message : "Could not cancel");
+            }
+          }}
+        >
+          Cancel delivery
+        </button>
+      )}
+      {links && d.status !== "Delivered" && d.status !== "Cancelled" && (
         <>
           <LinkActions
             label="Customer link"
