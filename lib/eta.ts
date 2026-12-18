@@ -1,7 +1,8 @@
 /**
  * Feature 5 — road distance + ETA.
- * OpenRouteService (free key, no card, ~2,000 req/day) when
- * NEXT_PUBLIC_ORS_API_KEY is set; otherwise a clearly-labelled
+ * OpenRouteService (free key, no card, ~2,000 req/day) via the
+ * /api/eta server route (key in ORS_API_KEY env, never exposed);
+ * otherwise a clearly-labelled
  * straight-line estimate so the page never breaks.
  * Calls are throttled: at most every 2 minutes or after ~500 m movement.
  */
@@ -62,50 +63,28 @@ export async function fetchEta(
     }
   }
 
-  const apiKey = process.env.NEXT_PUBLIC_ORS_API_KEY;
   let eta: Eta;
-  if (!apiKey) {
+  try {
+    const res = await fetch("/api/eta", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ riderLat, riderLng, custLat, custLng }),
+    });
+    if (!res.ok) throw new Error(`eta ${res.status}`);
+    const data = (await res.json()) as {
+      distanceKm: number;
+      durationMin: number;
+      route: [number, number][] | null;
+    };
+    eta = {
+      distanceKm: data.distanceKm,
+      durationMin: data.durationMin,
+      source: "road",
+      route: data.route,
+      fetchedAt: Date.now(),
+    };
+  } catch {
     eta = estimate(riderLat, riderLng, custLat, custLng);
-  } else {
-    try {
-      const res = await fetch(
-        "https://api.openrouteservice.org/v2/directions/driving-car/geojson",
-        {
-          method: "POST",
-          headers: {
-            Authorization: apiKey,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            coordinates: [
-              [riderLng, riderLat],
-              [custLng, custLat],
-            ],
-          }),
-        },
-      );
-      if (!res.ok) throw new Error(`ORS ${res.status}`);
-      const data = (await res.json()) as {
-        features?: {
-          properties?: { summary?: { distance?: number; duration?: number } };
-          geometry?: { coordinates?: [number, number][] };
-        }[];
-      };
-      const feature = data.features?.[0];
-      const summary = feature?.properties?.summary;
-      if (!summary?.distance || !summary?.duration) throw new Error("ORS empty");
-      eta = {
-        distanceKm: summary.distance / 1000,
-        durationMin: Math.max(1, Math.round(summary.duration / 60)),
-        source: "road",
-        route: (feature?.geometry?.coordinates ?? []).map(
-          ([lng, lat]) => [lat, lng] as [number, number],
-        ),
-        fetchedAt: Date.now(),
-      };
-    } catch {
-      eta = estimate(riderLat, riderLng, custLat, custLng);
-    }
   }
 
   cache.set(cacheKey, { key: cacheKey, eta, riderLat, riderLng });
