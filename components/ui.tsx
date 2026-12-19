@@ -41,6 +41,32 @@ export function Brand({ subtitle }: { subtitle: string }) {
   );
 }
 
+/** Compact distinct header so customer and rider pages never look alike. */
+export function RoleHeader({
+  role,
+  name,
+  shopName,
+}: {
+  role: "customer" | "rider";
+  name: string;
+  shopName: string;
+}) {
+  const first = name.trim().split(/\s+/)[0] || name;
+  return (
+    <header className={`role-banner ${role}`}>
+      <span className="role-chip">
+        {role === "customer" ? "🏠 CUSTOMER PAGE" : "🛵 RIDER PAGE"}
+      </span>
+      <h1>Hello{first ? `, ${first}` : ""} 👋</h1>
+      <p>
+        {role === "customer"
+          ? `Track your delivery from ${shopName}`
+          : `Delivery job from ${shopName}`}
+      </p>
+    </header>
+  );
+}
+
 export function formatTime(iso: string): string {
   return new Date(iso).toLocaleString("en-IN", {
     day: "numeric",

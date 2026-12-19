@@ -2,13 +2,13 @@
 
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import {
-  Brand,
   LinkNotFound,
   Spinner,
   distanceKm,
   formatAgo,
   formatDistance,
   DeliveryTimeLine,
+  RoleHeader,
 } from "@/components/ui";
 import { getStore } from "@/lib/store";
 import type { TokenLookup } from "@/lib/types";
@@ -197,7 +197,7 @@ export default function RiderLinkPage({
   if (d.status === "Delivered" || d.status === "Cancelled") {
     return (
       <>
-        <Brand subtitle={`Delivery job from ${shop?.name ?? "the shop"}`} />
+        <RoleHeader role="rider" name={d.riderName} shopName={shop?.name ?? "the shop"} />
         <section className="card">
           <div className="delivery-head">
             <span className="delivery-id">{d.id}</span>
@@ -239,7 +239,7 @@ export default function RiderLinkPage({
 
   return (
     <>
-      <Brand subtitle={`Delivery job from ${shop?.name ?? "the shop"}`} />
+      <RoleHeader role="rider" name={d.riderName} shopName={shop?.name ?? "the shop"} />
       <section className="card">
         <div className="delivery-head">
           <span className="delivery-id">{d.id}</span>

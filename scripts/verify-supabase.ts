@@ -62,6 +62,9 @@ try {
 
   const tampered = delivery.customerToken.slice(0, -1) +
     (delivery.customerToken.endsWith("A") ? "B" : "A");
+  check("names in token views for greeting",
+    customer?.delivery.customerName === "Test Customer" &&
+    rider?.delivery.riderName === "Test Rider");
   check("tampered token rejected", (await store.findByToken("customer", tampered)) === null);
   // Feature 2: customer shares pin; rider + dashboard see it
   await store.shareCustomerLocation(delivery.customerToken, 28.6139, 77.209);

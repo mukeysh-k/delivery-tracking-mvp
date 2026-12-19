@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { use, useCallback, useEffect, useState } from "react";
-import { Brand, LinkNotFound, DeliveryTimeLine, EtaLine, RiderLiveLine, Spinner, riderLiveState } from "@/components/ui";
+import { LinkNotFound, DeliveryTimeLine, EtaLine, RoleHeader, RiderLiveLine, Spinner, riderLiveState } from "@/components/ui";
 import type { Pin } from "@/components/PinMap";
 import { getStore } from "@/lib/store";
 import type { TokenLookup } from "@/lib/types";
@@ -125,7 +125,7 @@ export default function CustomerLinkPage({
   if (d.status === "Delivered" || d.status === "Cancelled") {
     return (
       <>
-        <Brand subtitle={`Your delivery from ${shop?.name ?? "the shop"}`} />
+        <RoleHeader role="customer" name={d.customerName} shopName={shop?.name ?? "the shop"} />
         <section className="card">
           <div className="delivery-head">
             <span className="delivery-id">{d.id}</span>
@@ -165,7 +165,7 @@ export default function CustomerLinkPage({
 
   return (
     <>
-      <Brand subtitle={`Your delivery from ${shop?.name ?? "the shop"}`} />
+      <RoleHeader role="customer" name={d.customerName} shopName={shop?.name ?? "the shop"} />
       <section className="card">
         <div className="delivery-head">
           <span className="delivery-id">{d.id}</span>

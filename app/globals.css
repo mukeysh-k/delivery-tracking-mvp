@@ -155,3 +155,18 @@ textarea { min-height: 64px; resize: vertical; }
 }
 .follow-toggle { display: inline-flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 15px; color: var(--muted); cursor: pointer; }
 .follow-toggle input { width: 18px; height: 18px; }
+
+/* Compact role header: customer (green) vs rider (blue) */
+.role-banner {
+  border-radius: var(--radius); padding: 14px 16px; margin: 8px 0 16px;
+  color: #fff;
+}
+.role-banner.customer { background: #0b6e4f; }
+.role-banner.rider { background: #1d4ed8; }
+.role-chip {
+  display: inline-block; background: rgba(255,255,255,.22); color: #fff;
+  font-size: 11px; font-weight: 800; letter-spacing: .12em;
+  padding: 3px 9px; border-radius: 999px; margin-bottom: 8px;
+}
+.role-banner h1 { font-size: 24px; margin: 0; }
+.role-banner p { margin: 4px 0 0; opacity: .92; font-size: 15px; }
