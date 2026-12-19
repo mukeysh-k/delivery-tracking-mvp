@@ -1045,7 +1045,7 @@ begin
       from public.shops s
     ), '[]'::jsonb),
     'deliveries', coalesce((
-      select jsonb_agg(x order by x.created_at desc)
+      select jsonb_agg(x order by created_at desc)
       from (
         select jsonb_build_object(
           'id', d.id,
