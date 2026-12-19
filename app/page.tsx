@@ -59,15 +59,20 @@ export default function HomePage() {
         </button>
       </div>
 
-      <Link className="btn btn-primary" href="/new">
-        + Create delivery
-      </Link>
-      {isAdmin && (
-        <p style={{ marginTop: 12 }}>
-          <Link className="btn btn-secondary" href="/admin">
+      {isAdmin ? (
+        <>
+          <Link className="btn btn-primary" href="/admin">
             👑 Super admin — all clients
           </Link>
-        </p>
+          <p className="subtitle" style={{ marginTop: 12 }}>
+            You are logged in as super admin. Client shops create deliveries
+            from their own accounts.
+          </p>
+        </>
+      ) : (
+        <Link className="btn btn-primary" href="/new">
+          + Create delivery
+        </Link>
       )}
 
       <p className="subtitle" style={{ marginTop: 20 }}>
