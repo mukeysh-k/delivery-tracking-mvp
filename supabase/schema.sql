@@ -1011,7 +1011,7 @@ begin
   end if;
   return jsonb_build_object(
     'stats', jsonb_build_object(
-      'shops', (select count(*) from public.shops),
+      'shops', (select count(*) from public.shops where not is_admin),
       'deliveries', (select count(*) from public.deliveries),
       'deliveries_today', (
         select count(*) from public.deliveries
@@ -1043,6 +1043,7 @@ begin
                              where d.shop_id = s.id)
       ) order by s.created_at desc)
       from public.shops s
+      where not s.is_admin
     ), '[]'::jsonb),
     'deliveries', coalesce((
       select jsonb_agg(x order by created_at desc)
@@ -1060,6 +1061,7 @@ begin
         ) as x, d.created_at
         from public.deliveries d
         join public.shops s on s.id = d.shop_id
+        where not s.is_admin
         order by d.created_at desc
         limit 100
       ) recent
