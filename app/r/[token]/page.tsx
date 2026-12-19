@@ -7,6 +7,7 @@ import {
   distanceKm,
   formatAgo,
   formatDistance,
+  ChatBox,
   DeliveryTimeLine,
   RoleHeader,
 } from "@/components/ui";
@@ -389,6 +390,13 @@ export default function RiderLinkPage({
             </div>
           )}
       </section>
+      <ChatBox
+        myRole="rider"
+        labels={{ customer: d.customerName, rider: d.riderName, shop: shop?.name ?? "Shop" }}
+        loadMessages={() => getStore().listTokenMessages(token)}
+        sendMessage={(body) => getStore().sendTokenMessage(token, body)}
+        quickReplies={["On my way", "Reached your building", "Please come down", "Location not clear"]}
+      />
       <p className="footer-note">
         Never complete a delivery without the customer&apos;s code.
       </p>

@@ -248,3 +248,25 @@ test("Feature 6: code completion, wrong code, cancel", async () => {
   await store.cancelDelivery(d2.id);
   assert.equal((await store.findByToken("rider", d2.riderToken))?.delivery.status, "Cancelled");
 });
+
+test("Feature 7: in-delivery chat roles, quick reply, closes on completion", async () => {
+  const store = new DemoStore(memoryStorage());
+  const shop = await store.signUpShop("Chat Shop", "9876501237", "secret1");
+  const d = await store.createDelivery(shop.id, {
+    customerName: "Priya", customerMobile: "9812345678",
+    riderName: "Ramesh", riderMobile: "9898989898",
+    pickupNote: "Counter", dropNote: "Gate", orderRef: "",
+  });
+  await store.sendTokenMessage(d.customerToken, "I am at the gate");
+  await store.sendTokenMessage(d.riderToken, "Reached your building");
+  await store.sendShopMessage(d.id, "Please hand over at gate");
+  const msgs = await store.listTokenMessages(d.customerToken);
+  assert.deepEqual(msgs.map((m) => m.senderRole), ["customer", "rider", "shop"]);
+  assert.equal((await store.listShopMessages(d.id)).length, 3);
+  await assert.rejects(() => store.sendTokenMessage("tampered-token", "hi"));
+  await assert.rejects(() => store.sendTokenMessage(d.customerToken, "   "));
+  await store.completeDelivery(d.riderToken, d.code);
+  await assert.rejects(() => store.sendTokenMessage(d.customerToken, "thanks"));
+  await assert.rejects(() => store.sendShopMessage(d.id, "thanks"));
+  assert.equal((await store.listShopMessages(d.id)).length, 3); // history remains
+});

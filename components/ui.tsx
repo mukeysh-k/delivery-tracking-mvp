@@ -1,9 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getStore, isDemoMode } from "@/lib/store";
-import type { Delivery, Role, Shop } from "@/lib/types";
+import type { ChatMessage, ChatRole, Delivery, Role, Shop } from "@/lib/types";
 import { distanceKm, formatDistance } from "@/lib/geo";
 import { fetchEta, type Eta } from "@/lib/eta";
 export { distanceKm, formatDistance };
@@ -338,6 +338,142 @@ export function EtaLine({ delivery: d }: { delivery: Delivery }) {
   );
 }
 
+
+/** Feature 7: in-delivery chat. Polls every 5s (free-tier friendly,
+ * same pattern as live map/ETA); no phone numbers are exposed. */
+export function ChatBox({
+  myRole,
+  labels,
+  loadMessages,
+  sendMessage,
+  quickReplies,
+  readOnly,
+}: {
+  myRole: ChatRole;
+  labels: Record<ChatRole, string>;
+  loadMessages: () => Promise<ChatMessage[]>;
+  sendMessage: (body: string) => Promise<ChatMessage>;
+  quickReplies?: string[];
+  readOnly?: boolean;
+}) {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const listRef = useRef<HTMLDivElement>(null);
+  const loadRef = useRef(loadMessages);
+  loadRef.current = loadMessages;
+
+  const refresh = useCallback(async () => {
+    try {
+      setMessages(await loadRef.current());
+    } catch {
+      // keep last messages; next poll retries
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+    const t = setInterval(() => void refresh(), 5000);
+    return () => clearInterval(t);
+  }, [refresh]);
+
+  useEffect(() => {
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages.length]);
+
+  async function send(body: string) {
+    const text = body.trim();
+    if (!text || sending) return;
+    setSending(true);
+    setError("");
+    try {
+      const msg = await sendMessage(text);
+      setMessages((prev) => [...prev, msg]);
+      setDraft("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not send. Try again.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <section className="card chat-card">
+      <h2>💬 Chat</h2>
+      <div className="chat-list" ref={listRef}>
+        {messages.length === 0 ? (
+          <p className="detail chat-empty">
+            No messages yet. Say hello — phone numbers stay private.
+          </p>
+        ) : (
+          messages.map((m) => (
+            <div
+              key={m.id}
+              className={`chat-msg ${m.senderRole === myRole ? "mine" : "theirs"}`}
+            >
+              <span className="chat-who">
+                {m.senderRole === myRole ? "You" : labels[m.senderRole]} ·{" "}
+                {new Date(m.createdAt).toLocaleTimeString("en-IN", {
+                  hour: "numeric",
+                  minute: "2-digit",
+                })}
+              </span>
+              <span className="chat-body">{m.body}</span>
+            </div>
+          ))
+        )}
+      </div>
+      {readOnly ? (
+        <p className="detail">Chat closed — delivery finished.</p>
+      ) : (
+        <>
+          {quickReplies && quickReplies.length > 0 && (
+            <div className="chat-quick">
+              {quickReplies.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  className="btn-secondary chat-quick-btn"
+                  disabled={sending}
+                  onClick={() => void send(q)}
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          )}
+          <form
+            className="chat-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send(draft);
+            }}
+          >
+            <input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="Type a message…"
+              maxLength={500}
+              aria-label="Chat message"
+            />
+            <button
+              type="submit"
+              className="btn-primary chat-send"
+              disabled={sending || !draft.trim()}
+              aria-busy={sending}
+            >
+              {sending ? <Spinner /> : "Send"}
+            </button>
+          </form>
+          {error && <p className="error">{error}</p>}
+        </>
+      )}
+    </section>
+  );
+}
+
 export function DeliveryCard({
   delivery: d,
   shop,
@@ -352,6 +488,7 @@ export function DeliveryCard({
     null,
   );
   const [showMap, setShowMap] = useState(false);
+  const [showChat, setShowChat] = useState(false);
   useEffect(() => {
     setLinks({
       customer: linkFor("customer", d.customerToken),
@@ -400,6 +537,22 @@ export function DeliveryCard({
         )}
         <DeliveryTimeLine delivery={d} />
         <TotalTimeLine delivery={d} />
+        <button
+          type="button"
+          className="btn btn-secondary btn-small"
+          onClick={() => setShowChat((v) => !v)}
+        >
+          {showChat ? "Hide chat" : "💬 Chat"}
+        </button>
+        {showChat && (
+          <ChatBox
+            myRole="shop"
+            labels={{ customer: d.customerName, rider: d.riderName, shop: shop.name }}
+            loadMessages={() => getStore().listShopMessages(d.id)}
+            sendMessage={(body) => getStore().sendShopMessage(d.id, body)}
+            readOnly
+          />
+        )}
       </article>
     );
   }
@@ -471,6 +624,23 @@ export function DeliveryCard({
       <p className="detail">
         <strong>Drop</strong> {d.dropNote}
       </p>
+
+        <button
+          type="button"
+          className="btn btn-secondary btn-small"
+          onClick={() => setShowChat((v) => !v)}
+        >
+          {showChat ? "Hide chat" : "💬 Chat"}
+        </button>
+        {showChat && (
+          <ChatBox
+            myRole="shop"
+            labels={{ customer: d.customerName, rider: d.riderName, shop: shop.name }}
+            loadMessages={() => getStore().listShopMessages(d.id)}
+            sendMessage={(body) => getStore().sendShopMessage(d.id, body)}
+            readOnly={false}
+          />
+        )}
       <button
           type="button"
           className="link-btn"

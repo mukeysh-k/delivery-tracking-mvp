@@ -95,6 +95,17 @@ try {
   try { await store.updateRiderLocation(delivery.customerToken, 28.6, 77.2); }
   catch { customerGpsRejected = true; }
   check("customer token cannot stream rider GPS", customerGpsRejected);
+  // Feature 7: chat exchange + roles, tampered token rejected
+  await store.sendTokenMessage(delivery.customerToken, "I am at the gate");
+  await store.sendTokenMessage(delivery.riderToken, "Reached your building");
+  await store.sendShopMessage(delivery.id, "Please hand over at gate");
+  const chatMsgs = await store.listTokenMessages(delivery.customerToken);
+  check("chat exchange customer/rider/shop with correct roles",
+    chatMsgs.map((m) => m.senderRole).join(",") === "customer,rider,shop");
+  let tamperedChatRejected = false;
+  try { await store.sendTokenMessage("tampered-token", "hi"); }
+  catch { tamperedChatRejected = true; }
+  check("tampered token cannot chat", tamperedChatRejected);
   // Feature 6: wrong code rejected, correct code completes with proof
   let wrongCodeRejected = false;
   try {
@@ -108,6 +119,11 @@ try {
     completed?.delivery.riderSharing === false &&
     completed?.delivery.finalLat === 28.6139 &&
     Boolean(completed?.delivery.deliveredAt));
+  let chatClosedRejected = false;
+  try { await store.sendTokenMessage(delivery.customerToken, "thanks"); }
+  catch { chatClosedRejected = true; }
+  check("chat closes after delivery, shop history remains",
+    chatClosedRejected && (await store.listShopMessages(delivery.id)).length === 3);
   check("customer token cannot open rider view",
     (await store.findByToken("rider", delivery.customerToken)) === null);
 

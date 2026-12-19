@@ -55,6 +55,15 @@ export interface CreateDeliveryInput {
   orderRef?: string;
 }
 
+export type ChatRole = "customer" | "rider" | "shop";
+
+export interface ChatMessage {
+  id: string;
+  senderRole: ChatRole;
+  body: string;
+  createdAt: string;
+}
+
 export interface TokenLookup {
   delivery: Delivery;
   shop: Shop | null;
@@ -84,4 +93,9 @@ export interface DeliveryStore {
   /** Feature 6: rider completes with customer code; shop can cancel. */
   completeDelivery(token: string, code: string, lat?: number | null, lng?: number | null): Promise<void>;
   cancelDelivery(deliveryId: string): Promise<void>;
+  /** Feature 7: in-delivery chat. Token role is derived from the token. */
+  listTokenMessages(token: string): Promise<ChatMessage[]>;
+  sendTokenMessage(token: string, body: string): Promise<ChatMessage>;
+  listShopMessages(deliveryId: string): Promise<ChatMessage[]>;
+  sendShopMessage(deliveryId: string, body: string): Promise<ChatMessage>;
 }

@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { use, useCallback, useEffect, useState } from "react";
-import { LinkNotFound, DeliveryTimeLine, EtaLine, RoleHeader, RiderLiveLine, Spinner, riderLiveState } from "@/components/ui";
+import { LinkNotFound, DeliveryTimeLine, EtaLine, ChatBox, RoleHeader, RiderLiveLine, Spinner, riderLiveState } from "@/components/ui";
 import type { Pin } from "@/components/PinMap";
 import { getStore } from "@/lib/store";
 import type { TokenLookup } from "@/lib/types";
@@ -314,6 +314,13 @@ export default function CustomerLinkPage({
           </div>
         )}
       </section>
+      <ChatBox
+        myRole="customer"
+        labels={{ customer: d.customerName, rider: d.riderName, shop: shop?.name ?? "Shop" }}
+        loadMessages={() => getStore().listTokenMessages(token)}
+        sendMessage={(body) => getStore().sendTokenMessage(token, body)}
+        quickReplies={["I am at the gate", "Please call when you reach", "Location is correct"]}
+      />
       <p className="footer-note">No app needed — this link is your delivery page.</p>
     </>
   );

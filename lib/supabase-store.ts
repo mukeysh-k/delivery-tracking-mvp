@@ -21,6 +21,8 @@ import {
 } from "./ids";
 import { getSupabaseClient } from "./supabase";
 import type {
+  ChatMessage,
+  ChatRole,
   CreateDeliveryInput,
   Delivery,
   DeliveryStatus,
@@ -396,5 +398,71 @@ export class SupabaseStore implements DeliveryStore {
       .eq("id", deliveryId)
       .neq("status", "Delivered");
     if (error) throw new Error(error.message);
+  }
+
+  private mapMessage(row: {
+    id: string;
+    sender_role: ChatRole;
+    body: string;
+    created_at: string;
+  }): ChatMessage {
+    return {
+      id: row.id,
+      senderRole: row.sender_role,
+      body: row.body,
+      createdAt: row.created_at,
+    };
+  }
+
+  async listTokenMessages(token: string): Promise<ChatMessage[]> {
+    const { data, error } = await this.client.rpc("get_messages_by_token", {
+      p_token: token,
+    });
+    if (error) {
+      if (/function|schema cache|does not exist/i.test(error.message)) return [];
+      throw new Error(error.message);
+    }
+    if (!data) throw new Error("Link not found.");
+    return (data as Parameters<SupabaseStore["mapMessage"]>[0][]).map((r) =>
+      this.mapMessage(r),
+    );
+  }
+
+  async sendTokenMessage(token: string, body: string): Promise<ChatMessage> {
+    const { data, error } = await this.client.rpc("send_message_by_token", {
+      p_token: token,
+      p_body: body.trim(),
+    });
+    if (error) {
+      if (/function|schema cache|does not exist/i.test(error.message)) {
+        throw new Error("Chat is not switched on yet. Please ask the shop to finish setup.");
+      }
+      throw new Error(error.message);
+    }
+    if (!data) throw new Error("Link not found.");
+    return this.mapMessage(data);
+  }
+
+  async listShopMessages(deliveryId: string): Promise<ChatMessage[]> {
+    const { data, error } = await this.client
+      .from("messages")
+      .select("id, sender_role, body, created_at")
+      .eq("delivery_id", deliveryId)
+      .order("created_at", { ascending: true });
+    if (error) {
+      if (/does not exist|schema cache/i.test(error.message)) return [];
+      throw new Error(error.message);
+    }
+    return (data ?? []).map((r) => this.mapMessage(r));
+  }
+
+  async sendShopMessage(deliveryId: string, body: string): Promise<ChatMessage> {
+    const { data, error } = await this.client
+      .from("messages")
+      .insert({ delivery_id: deliveryId, sender_role: "shop", body: body.trim() })
+      .select("id, sender_role, body, created_at")
+      .single();
+    if (error) throw new Error(error.message);
+    return this.mapMessage(data);
   }
 }

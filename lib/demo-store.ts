@@ -15,6 +15,8 @@ import {
   normalizeMobile,
 } from "./ids";
 import type {
+  ChatMessage,
+  ChatRole,
   CreateDeliveryInput,
   Delivery,
   DeliveryStore,
@@ -44,6 +46,7 @@ export function memoryStorage(): StorageAdapter {
 interface DemoDb {
   shops: Shop[];
   deliveries: Delivery[];
+  messages?: (ChatMessage & { deliveryId: string })[];
 }
 
 export class DemoStore implements DeliveryStore {
@@ -284,5 +287,71 @@ export class DemoStore implements DeliveryStore {
     delivery.status = "Cancelled";
     delivery.riderSharing = false;
     this.save(db);
+  }
+
+  private chatDelivery(db: DemoDb, token: string): { delivery: Delivery; role: ChatRole } {
+    const delivery = db.deliveries.find(
+      (d) => d.customerToken === token || d.riderToken === token,
+    );
+    if (!delivery) throw new Error("Link not found.");
+    return { delivery, role: delivery.customerToken === token ? "customer" : "rider" };
+  }
+
+  async listTokenMessages(token: string): Promise<ChatMessage[]> {
+    const db = this.load();
+    const { delivery } = this.chatDelivery(db, token);
+    return (db.messages ?? [])
+      .filter((m) => m.deliveryId === delivery.id)
+      .map(({ deliveryId: _ignored, ...m }) => m);
+  }
+
+  async sendTokenMessage(token: string, body: string): Promise<ChatMessage> {
+    const text = body.trim();
+    if (!text || text.length > 500) throw new Error("Message must be 1-500 characters.");
+    const db = this.load();
+    const { delivery, role } = this.chatDelivery(db, token);
+    if (delivery.status === "Delivered" || delivery.status === "Cancelled") {
+      throw new Error("Chat is closed for this delivery.");
+    }
+    const msg = {
+      id: generateToken(),
+      deliveryId: delivery.id,
+      senderRole: role,
+      body: text,
+      createdAt: new Date().toISOString(),
+    };
+    db.messages = [...(db.messages ?? []), msg];
+    this.save(db);
+    const { deliveryId: _ignored, ...rest } = msg;
+    return rest;
+  }
+
+  async listShopMessages(deliveryId: string): Promise<ChatMessage[]> {
+    const db = this.load();
+    return (db.messages ?? [])
+      .filter((m) => m.deliveryId === deliveryId)
+      .map(({ deliveryId: _ignored, ...m }) => m);
+  }
+
+  async sendShopMessage(deliveryId: string, body: string): Promise<ChatMessage> {
+    const text = body.trim();
+    if (!text || text.length > 500) throw new Error("Message must be 1-500 characters.");
+    const db = this.load();
+    const delivery = db.deliveries.find((d) => d.id === deliveryId);
+    if (!delivery) throw new Error("Delivery not found.");
+    if (delivery.status === "Delivered" || delivery.status === "Cancelled") {
+      throw new Error("Chat is closed for this delivery.");
+    }
+    const msg = {
+      id: generateToken(),
+      deliveryId,
+      senderRole: "shop" as const,
+      body: text,
+      createdAt: new Date().toISOString(),
+    };
+    db.messages = [...(db.messages ?? []), msg];
+    this.save(db);
+    const { deliveryId: _ignored, ...rest } = msg;
+    return rest;
   }
 }
