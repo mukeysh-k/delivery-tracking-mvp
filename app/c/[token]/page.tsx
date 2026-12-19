@@ -203,6 +203,7 @@ export default function CustomerLinkPage({
             }
             riderPin={{ lat: d.riderLat, lng: d.riderLng }}
             riderState={riderLiveState(d)}
+            deliveryId={d.id}
           />
         ) : (
           <p className="detail">

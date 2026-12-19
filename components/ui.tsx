@@ -604,6 +604,7 @@ export function DeliveryCard({
               }
               riderPin={{ lat: d.riderLat, lng: d.riderLng }}
               riderState={riderLiveState(d)}
+              deliveryId={d.id}
               height={280}
             />
           )}

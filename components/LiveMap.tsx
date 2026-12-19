@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import type { RiderLiveState } from "@/components/ui";
+import { fetchEta } from "@/lib/eta";
 
 export interface MapPin {
   lat: number;
@@ -18,11 +19,13 @@ export default function LiveMap({
   customerPin,
   riderPin,
   riderState,
+  deliveryId,
   height = 320,
 }: {
   customerPin: MapPin | null;
   riderPin: MapPin | null;
   riderState: RiderLiveState;
+  deliveryId?: string;
   height?: number;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -30,6 +33,9 @@ export default function LiveMap({
   const riderMarkerRef = useRef<unknown>(null);
   const customerMarkerRef = useRef<unknown>(null);
   const lineRef = useRef<unknown>(null);
+  const trailRef = useRef<unknown>(null);
+  const trailPointsRef = useRef<[number, number][]>([]);
+  const [route, setRoute] = useState<[number, number][] | null>(null);
   const leafletRef = useRef<unknown>(null);
   const animRef = useRef<number | null>(null);
   const [follow, setFollow] = useState(true);
@@ -74,6 +80,19 @@ export default function LiveMap({
       lineRef.current = null;
     };
   }, []);
+
+  // Road route rider -> customer (OpenRouteService via /api/eta,
+  // throttled to ~1 call / 2 min or 500 m inside fetchEta).
+  const rLat = riderPin?.lat; const rLng = riderPin?.lng;
+  const cLat = customerPin?.lat; const cLng = customerPin?.lng;
+  useEffect(() => {
+    if (rLat == null || rLng == null || cLat == null || cLng == null) return;
+    let cancelled = false;
+    void fetchEta(deliveryId ?? "map", rLat, rLng, cLat, cLng).then((eta) => {
+      if (!cancelled && eta.route && eta.route.length > 1) setRoute(eta.route);
+    });
+    return () => { cancelled = true; };
+  }, [deliveryId, rLat, rLng, cLat, cLng]);
 
   // Sync markers + line whenever pins/state change (no map reload).
   useEffect(() => {
@@ -141,23 +160,42 @@ export default function LiveMap({
       }
     }
 
+    // Trail of where the rider has been this session (shows movement).
+    if (riderPin) {
+      const last = trailPointsRef.current[trailPointsRef.current.length - 1];
+      if (!last || Math.abs(last[0] - riderPin.lat) > 0.00005 || Math.abs(last[1] - riderPin.lng) > 0.00005) {
+        trailPointsRef.current = [...trailPointsRef.current.slice(-200), [riderPin.lat, riderPin.lng]];
+      }
+      if (trailPointsRef.current.length > 1) {
+        if (!trailRef.current) {
+          trailRef.current = L.polyline(trailPointsRef.current, {
+            color: "#2563eb", weight: 4, opacity: 0.55,
+          }).addTo(map);
+        } else {
+          (trailRef.current as import("leaflet").Polyline).setLatLngs(trailPointsRef.current);
+        }
+      }
+    }
+
     if (customerPin && riderPin) {
-      const points: [number, number][] = [
+      // Solid road route when routing succeeded; dashed straight line
+      // only as fallback while route loads / if routing fails.
+      const points: [number, number][] = route ?? [
         [riderPin.lat, riderPin.lng],
         [customerPin.lat, customerPin.lng],
       ];
+      const style = route
+        ? { color: "#15803d", weight: 5, opacity: 0.85 }
+        : { color: "#15803d", weight: 3, dashArray: "6 8", opacity: 0.7 };
       if (!lineRef.current) {
-        lineRef.current = L.polyline(points, {
-          color: "#15803d",
-          weight: 3,
-          dashArray: "6 8",
-          opacity: 0.7,
-        }).addTo(map);
+        lineRef.current = L.polyline(points, style).addTo(map);
       } else {
-        (lineRef.current as import("leaflet").Polyline).setLatLngs(points);
+        const line = lineRef.current as import("leaflet").Polyline;
+        line.setLatLngs(points);
+        line.setStyle(style);
       }
     }
-  }, [customerPin, riderPin, riderState]);
+  }, [customerPin, riderPin, riderState, route]);
 
   return (
     <div>
