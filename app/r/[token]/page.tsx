@@ -190,6 +190,45 @@ export default function RiderLinkPage({
   if (!found) return <LinkNotFound />;
 
   const { delivery: d, shop } = found;
+
+  // After delivery ends, show a clean receipt only: no directions, no
+  // customer location, no GPS sharing, no code entry.
+  if (d.status === "Delivered" || d.status === "Cancelled") {
+    return (
+      <>
+        <Brand subtitle={`Delivery job from ${shop?.name ?? "the shop"}`} />
+        <section className="card">
+          <div className="delivery-head">
+            <span className="delivery-id">{d.id}</span>
+            <span className="status-pill">{d.status}</span>
+          </div>
+          {d.status === "Delivered" ? (
+            <>
+              <p className="shared-note">✅ Delivery completed</p>
+              <p className="detail">
+                <strong>Customer</strong> {d.customerName}
+              </p>
+              {d.deliveredAt && (
+                <p className="detail">
+                  <strong>Completed at</strong>{" "}
+                  {new Date(d.deliveredAt).toLocaleString("en-IN")}
+                </p>
+              )}
+              <p className="detail">
+                Proof of delivery is saved and live sharing is off.
+                Thank you!
+              </p>
+            </>
+          ) : (
+            <p className="detail">
+              This delivery was cancelled by the shop. Live sharing is off.
+            </p>
+          )}
+        </section>
+      </>
+    );
+  }
+
   const sharing = phase !== "idle";
   const dist =
     myPin && d.customerLat != null && d.customerLng != null
@@ -239,7 +278,6 @@ export default function RiderLinkPage({
         )}
       </section>
 
-      {d.status !== "Delivered" && d.status !== "Cancelled" && (
       <section className="card">
         <h2>Live GPS sharing</h2>
         {sharing ? (
@@ -311,21 +349,7 @@ export default function RiderLinkPage({
           Refresh
         </button>
       </section>
-      )}
-      {d.status === "Delivered" ? (
-        <section className="card">
-          <p className="shared-note">✅ Delivery completed</p>
-          <p className="detail">
-            Proof recorded{d.deliveredAt ? ` at ${new Date(d.deliveredAt).toLocaleString("en-IN")}` : ""}.
-            Live sharing is off. Thank you!
-          </p>
-        </section>
-      ) : d.status === "Cancelled" ? (
-        <section className="card">
-          <p className="detail">This delivery was cancelled by the shop.</p>
-        </section>
-      ) : (
-        <section className="card">
+      <section className="card">
           <h2>Complete delivery</h2>
           <p className="detail">
             Hand over the parcel, ask the customer for their 4-digit delivery
@@ -362,8 +386,7 @@ export default function RiderLinkPage({
               {completeError}
             </div>
           )}
-        </section>
-      )}
+      </section>
       <p className="footer-note">
         Never complete a delivery without the customer&apos;s code.
       </p>
