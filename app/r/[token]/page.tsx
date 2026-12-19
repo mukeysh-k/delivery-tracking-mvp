@@ -8,6 +8,7 @@ import {
   distanceKm,
   formatAgo,
   formatDistance,
+  DeliveryTimeLine,
 } from "@/components/ui";
 import { getStore } from "@/lib/store";
 import type { TokenLookup } from "@/lib/types";
@@ -214,6 +215,7 @@ export default function RiderLinkPage({
                   {new Date(d.deliveredAt).toLocaleString("en-IN")}
                 </p>
               )}
+              <DeliveryTimeLine delivery={d} />
               <p className="detail">
                 Proof of delivery is saved and live sharing is off.
                 Thank you!

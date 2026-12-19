@@ -60,6 +60,28 @@ export function formatAgo(iso: string | null, now = Date.now()): string {
   return min === 1 ? "1 min ago" : `${min} min ago`;
 }
 
+/** "8 min" / "1 hr 5 min" total time from delivery created to delivered. */
+export function formatDeliveryDuration(d: Delivery): string | null {
+  if (!d.deliveredAt) return null;
+  const ms = new Date(d.deliveredAt).getTime() - new Date(d.createdAt).getTime();
+  if (!Number.isFinite(ms) || ms < 0) return null;
+  const totalMin = Math.max(1, Math.round(ms / 60_000));
+  if (totalMin < 60) return `${totalMin} min`;
+  const hr = Math.floor(totalMin / 60);
+  const min = totalMin % 60;
+  return min ? `${hr} hr ${min} min` : `${hr} hr`;
+}
+
+export function DeliveryTimeLine({ delivery: d }: { delivery: Delivery }) {
+  const duration = formatDeliveryDuration(d);
+  if (!duration) return null;
+  return (
+    <p className="detail">
+      <strong>⏱ Delivery time</strong> {duration}
+    </p>
+  );
+}
+
 export type RiderLiveState = "not-started" | "live" | "paused" | "stopped";
 
 /** Live = sharing + update within 60s. Older = paused (screen locked etc). */
@@ -319,6 +341,7 @@ export function DeliveryCard({
         ) : (
           <p className="detail">Cancelled by shop.</p>
         )}
+        <DeliveryTimeLine delivery={d} />
       </article>
     );
   }

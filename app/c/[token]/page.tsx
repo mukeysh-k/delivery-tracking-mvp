@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { use, useCallback, useEffect, useState } from "react";
-import { Brand, LinkNotFound, EtaLine, RiderLiveLine, Spinner, riderLiveState } from "@/components/ui";
+import { Brand, LinkNotFound, DeliveryTimeLine, EtaLine, RiderLiveLine, Spinner, riderLiveState } from "@/components/ui";
 import type { Pin } from "@/components/PinMap";
 import { getStore } from "@/lib/store";
 import type { TokenLookup } from "@/lib/types";
@@ -146,6 +146,7 @@ export default function CustomerLinkPage({
                   {new Date(d.deliveredAt).toLocaleString("en-IN")}
                 </p>
               )}
+              <DeliveryTimeLine delivery={d} />
               <p className="detail">
                 This link has stopped tracking. If anything is wrong with
                 your order, please contact the shop directly.
