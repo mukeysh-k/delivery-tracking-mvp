@@ -105,7 +105,7 @@ start the next one.
 - **Acceptance test:** customer and rider exchange messages (including a
   quick reply) without exchanging phone numbers.
 
-## Feature 8 — WhatsApp share links
+## Feature 8 — WhatsApp share links ✅ done — phone tested 2026-12-19
 
 - **Scope:** "Send on WhatsApp" buttons using free `wa.me` links with
   prefilled messages for customer and rider; copy-link stays as fallback.
