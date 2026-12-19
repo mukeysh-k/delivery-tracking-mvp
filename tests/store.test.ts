@@ -289,3 +289,18 @@ test("Feature 8: WhatsApp share links and messages", () => {
   });
   assert.ok(rider.includes("Start delivery") && rider.includes("https://x.test/r/xyz"));
 });
+
+test("Super admin overview aggregates all shops (demo)", async () => {
+  const store = new DemoStore(memoryStorage());
+  const a = await store.signUpShop("Shop A", "9876501238", "secret1");
+  await store.createDelivery(a.id, {
+    customerName: "Priya", customerMobile: "9812345678",
+    riderName: "Ramesh", riderMobile: "9898989898",
+    pickupNote: "Counter", dropNote: "Gate", orderRef: "",
+  });
+  const overview = await store.adminOverview();
+  assert.equal(overview?.stats.shops, 1);
+  assert.equal(overview?.stats.deliveries, 1);
+  assert.equal(overview?.shops[0].deliveries, 1);
+  assert.equal(overview?.deliveries[0].shopName, "Shop A");
+});

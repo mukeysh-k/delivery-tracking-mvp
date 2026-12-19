@@ -15,6 +15,7 @@ import {
   normalizeMobile,
 } from "./ids";
 import type {
+  AdminOverview,
   ChatMessage,
   ChatRole,
   CreateDeliveryInput,
@@ -353,5 +354,39 @@ export class DemoStore implements DeliveryStore {
     this.save(db);
     const { deliveryId: _ignored, ...rest } = msg;
     return rest;
+  }
+
+  async adminOverview(): Promise<AdminOverview> {
+    const db = this.load();
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const shopName = (id: string) => db.shops.find((x) => x.id === id)?.name ?? "—";
+    return {
+      stats: {
+        shops: db.shops.length,
+        deliveries: db.deliveries.length,
+        deliveriesToday: db.deliveries.filter((d) => new Date(d.createdAt) >= today).length,
+        active: db.deliveries.filter((d) => d.status !== "Delivered" && d.status !== "Cancelled").length,
+        delivered: db.deliveries.filter((d) => d.status === "Delivered").length,
+        cancelled: db.deliveries.filter((d) => d.status === "Cancelled").length,
+      },
+      shops: db.shops.map((shop) => {
+        const mine = db.deliveries.filter((d) => d.shopId === shop.id);
+        return {
+          id: shop.id, name: shop.name, mobile: shop.mobile, isAdmin: false,
+          createdAt: shop.createdAt, deliveries: mine.length,
+          delivered: mine.filter((d) => d.status === "Delivered").length,
+          lastDeliveryAt: mine[0]?.createdAt ?? null,
+        };
+      }),
+      deliveries: [...db.deliveries]
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, 100)
+        .map((d) => ({
+          id: d.id, shopName: shopName(d.shopId), customerName: d.customerName,
+          riderName: d.riderName, status: d.status, orderRef: d.orderRef,
+          createdAt: d.createdAt, riderStartedAt: d.riderStartedAt,
+          deliveredAt: d.deliveredAt,
+        })),
+    };
   }
 }

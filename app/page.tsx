@@ -11,6 +11,7 @@ export default function HomePage() {
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [loading, setLoading] = useState(true);
   const [justCreated, setJustCreated] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const { toast, node: toastNode } = useToast();
 
   async function refresh() {
@@ -18,6 +19,9 @@ export default function HomePage() {
     const current = await store.currentShop();
     setShop(current);
     setDeliveries(current ? await store.listDeliveries(current.id) : []);
+    if (current && !isAdmin) {
+      store.adminOverview().then((o) => setIsAdmin(Boolean(o))).catch(() => {});
+    }
     setLoading(false);
   }
 
@@ -58,6 +62,13 @@ export default function HomePage() {
       <Link className="btn btn-primary" href="/new">
         + Create delivery
       </Link>
+      {isAdmin && (
+        <p style={{ marginTop: 12 }}>
+          <Link className="btn btn-secondary" href="/admin">
+            👑 Super admin — all clients
+          </Link>
+        </p>
+      )}
 
       <p className="subtitle" style={{ marginTop: 20 }}>
         {deliveries.length

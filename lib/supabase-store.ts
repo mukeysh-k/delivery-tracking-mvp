@@ -21,6 +21,7 @@ import {
 } from "./ids";
 import { getSupabaseClient } from "./supabase";
 import type {
+  AdminOverview,
   ChatMessage,
   ChatRole,
   CreateDeliveryInput,
@@ -464,5 +465,39 @@ export class SupabaseStore implements DeliveryStore {
       .single();
     if (error) throw new Error(error.message);
     return this.mapMessage(data);
+  }
+
+  async adminOverview(): Promise<AdminOverview | null> {
+    const { data, error } = await this.client.rpc("admin_overview");
+    if (error || !data) return null;
+    const raw = data as {
+      stats: Record<string, number>;
+      shops: Record<string, unknown>[];
+      deliveries: Record<string, unknown>[];
+    };
+    return {
+      stats: {
+        shops: raw.stats.shops ?? 0,
+        deliveries: raw.stats.deliveries ?? 0,
+        deliveriesToday: raw.stats.deliveries_today ?? 0,
+        active: raw.stats.active ?? 0,
+        delivered: raw.stats.delivered ?? 0,
+        cancelled: raw.stats.cancelled ?? 0,
+      },
+      shops: raw.shops.map((x) => ({
+        id: String(x.id), name: String(x.name), mobile: String(x.mobile),
+        isAdmin: Boolean(x.is_admin), createdAt: String(x.created_at),
+        deliveries: Number(x.deliveries ?? 0), delivered: Number(x.delivered ?? 0),
+        lastDeliveryAt: (x.last_delivery_at as string | null) ?? null,
+      })),
+      deliveries: raw.deliveries.map((x) => ({
+        id: String(x.id), shopName: String(x.shop_name),
+        customerName: String(x.customer_name), riderName: String(x.rider_name),
+        status: x.status as DeliveryStatus, orderRef: String(x.order_ref ?? ""),
+        createdAt: String(x.created_at),
+        riderStartedAt: (x.rider_started_at as string | null) ?? null,
+        deliveredAt: (x.delivered_at as string | null) ?? null,
+      })),
+    };
   }
 }

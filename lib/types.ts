@@ -64,6 +64,38 @@ export interface ChatMessage {
   createdAt: string;
 }
 
+export interface AdminOverview {
+  stats: {
+    shops: number;
+    deliveries: number;
+    deliveriesToday: number;
+    active: number;
+    delivered: number;
+    cancelled: number;
+  };
+  shops: {
+    id: string;
+    name: string;
+    mobile: string;
+    isAdmin: boolean;
+    createdAt: string;
+    deliveries: number;
+    delivered: number;
+    lastDeliveryAt: string | null;
+  }[];
+  deliveries: {
+    id: string;
+    shopName: string;
+    customerName: string;
+    riderName: string;
+    status: DeliveryStatus;
+    orderRef: string;
+    createdAt: string;
+    riderStartedAt: string | null;
+    deliveredAt: string | null;
+  }[];
+}
+
 export interface TokenLookup {
   delivery: Delivery;
   shop: Shop | null;
@@ -98,4 +130,6 @@ export interface DeliveryStore {
   sendTokenMessage(token: string, body: string): Promise<ChatMessage>;
   listShopMessages(deliveryId: string): Promise<ChatMessage[]>;
   sendShopMessage(deliveryId: string, body: string): Promise<ChatMessage>;
+  /** Super admin (read-only): null when the signed-in shop is not admin. */
+  adminOverview(): Promise<AdminOverview | null>;
 }

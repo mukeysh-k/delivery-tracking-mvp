@@ -192,3 +192,9 @@ textarea { min-height: 64px; resize: vertical; }
 .chat-form { display: flex; gap: 8px; }
 .chat-form input { flex: 1; min-width: 0; }
 .chat-send { width: auto; padding: 10px 18px; }
+.admin-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.admin-stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+.admin-stat-value { font-size: 24px; font-weight: 800; }
+.admin-stat-label { font-size: 12px; color: var(--muted); font-weight: 700; }
+.admin-heading { margin: 22px 0 10px; }
+.admin-row { padding: 14px 16px; }

@@ -127,6 +127,8 @@ try {
   check("customer token cannot open rider view",
     (await store.findByToken("rider", delivery.customerToken)) === null);
 
+  check("non-admin shop cannot open super admin overview",
+    (await store.adminOverview()) === null);
   await store.logOut();
   check("logout clears session", (await store.currentShop()) === null);
   const again = await store.logInShop(mobile, password);
