@@ -120,6 +120,48 @@ export default function CustomerLinkPage({
   const { delivery: d, shop } = found;
   const shared = d.customerLat != null && d.customerLng != null;
 
+  // After delivery ends, show a clean receipt only: no code, no live
+  // rider/map/ETA, no location sharing. The link stops tracking.
+  if (d.status === "Delivered" || d.status === "Cancelled") {
+    return (
+      <>
+        <Brand subtitle={`Your delivery from ${shop?.name ?? "the shop"}`} />
+        <section className="card">
+          <div className="delivery-head">
+            <span className="delivery-id">{d.id}</span>
+            <span className="status-pill">{d.status}</span>
+          </div>
+          {d.status === "Delivered" ? (
+            <>
+              <p className="shared-note">✅ Delivered</p>
+              <p className="detail">
+                Thank you for ordering from {shop?.name ?? "the shop"}!
+              </p>
+              <p className="detail">
+                <strong>Delivered by</strong> {d.riderName}
+              </p>
+              {d.deliveredAt && (
+                <p className="detail">
+                  <strong>Delivered at</strong>{" "}
+                  {new Date(d.deliveredAt).toLocaleString("en-IN")}
+                </p>
+              )}
+              <p className="detail">
+                This link has stopped tracking. If anything is wrong with
+                your order, please contact the shop directly.
+              </p>
+            </>
+          ) : (
+            <p className="detail">
+              This delivery was cancelled by the shop. Please contact the
+              shop if you still need your order.
+            </p>
+          )}
+        </section>
+      </>
+    );
+  }
+
   return (
     <>
       <Brand subtitle={`Your delivery from ${shop?.name ?? "the shop"}`} />
@@ -143,20 +185,6 @@ export default function CustomerLinkPage({
         </div>
       </section>
 
-      {d.status === "Delivered" && (
-        <section className="card">
-          <p className="shared-note">✅ Delivered</p>
-          <p className="detail">
-            Your delivery is complete{d.deliveredAt ? ` (${new Date(d.deliveredAt).toLocaleString("en-IN")})` : ""}.
-            Thank you for ordering!
-          </p>
-        </section>
-      )}
-      {d.status === "Cancelled" && (
-        <section className="card">
-          <p className="detail">This delivery was cancelled by the shop.</p>
-        </section>
-      )}
       <section className="card">
         <h2>Your rider</h2>
         <p className="detail">
