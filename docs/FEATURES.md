@@ -97,7 +97,7 @@ start the next one.
   customer Delivered banner, dashboard active/history split + proof
   location link + shop cancel.
 
-## Feature 7 — In-delivery chat ✅ built, live-verified 22/22 (2026-12-19), phone test pending
+## Feature 7 — In-delivery chat ✅ done — phone tested 2026-12-19
 
 - **Scope:** chat inside customer/rider/shop views for one delivery, live
   messages via 5s polling (free-tier pattern, not Realtime), rider quick replies, chat closes on
