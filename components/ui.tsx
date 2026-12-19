@@ -280,6 +280,49 @@ export function DeliveryCard({
     });
   }, [d.customerToken, d.riderToken]);
 
+  // History card: record only. No live map, ETA, rider-live line,
+  // location waiting state, share links or cancel after delivery ends.
+  if (d.status === "Delivered" || d.status === "Cancelled") {
+    return (
+      <article className="card">
+        <div className="delivery-head">
+          <span className="delivery-id">{d.id}</span>
+          <span className="status-pill">{d.status}</span>
+        </div>
+        <p className="meta">
+          Created {formatTime(d.createdAt)}
+          {d.orderRef ? ` · Order ref: ${d.orderRef}` : ""}
+        </p>
+        <p className="detail">
+          <strong>Customer</strong> {d.customerName} · {d.customerMobile}
+        </p>
+        <p className="detail">
+          <strong>Rider</strong> {d.riderName} · {d.riderMobile}
+        </p>
+        {d.status === "Delivered" ? (
+          <p className="detail">
+            <span className="shared-note">✅ Delivered</span>
+            {d.deliveredAt ? ` · ${formatTime(d.deliveredAt)}` : ""}
+            {d.finalLat != null && d.finalLng != null && (
+              <>
+                {" "}
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${d.finalLat},${d.finalLng}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Proof location
+                </a>
+              </>
+            )}
+          </p>
+        ) : (
+          <p className="detail">Cancelled by shop.</p>
+        )}
+      </article>
+    );
+  }
+
   return (
     <article className="card">
       <div className="delivery-head">
@@ -347,26 +390,7 @@ export function DeliveryCard({
       <p className="detail">
         <strong>Drop</strong> {d.dropNote}
       </p>
-      {d.status === "Delivered" && (
-        <p className="detail">
-          <span className="shared-note">✅ Delivered</span>
-          {d.deliveredAt ? ` · ${formatTime(d.deliveredAt)}` : ""}
-          {d.finalLat != null && d.finalLng != null && (
-            <>
-              {" "}
-              <a
-                href={`https://www.google.com/maps/search/?api=1&query=${d.finalLat},${d.finalLng}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Proof location
-              </a>
-            </>
-          )}
-        </p>
-      )}
-      {d.status !== "Delivered" && d.status !== "Cancelled" && (
-        <button
+      <button
           type="button"
           className="link-btn"
           onClick={async () => {
@@ -379,10 +403,9 @@ export function DeliveryCard({
             }
           }}
         >
-          Cancel delivery
-        </button>
-      )}
-      {links && d.status !== "Delivered" && d.status !== "Cancelled" && (
+        Cancel delivery
+      </button>
+      {links && (
         <>
           <LinkActions
             label="Customer link"
