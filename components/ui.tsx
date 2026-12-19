@@ -6,6 +6,7 @@ import { getStore, isDemoMode } from "@/lib/store";
 import type { ChatMessage, ChatRole, Delivery, Role, Shop } from "@/lib/types";
 import { distanceKm, formatDistance } from "@/lib/geo";
 import { fetchEta, type Eta } from "@/lib/eta";
+import { customerWhatsappMessage, riderWhatsappMessage, whatsappLink } from "@/lib/share";
 export { distanceKm, formatDistance };
 
 const LiveMap = dynamic(() => import("@/components/LiveMap"), {
@@ -155,10 +156,6 @@ export function linkFor(role: Role, token: string): string {
   return typeof window === "undefined" ? path : `${window.location.origin}${path}`;
 }
 
-function whatsappLink(mobile: string, message: string): string {
-  return `https://wa.me/91${mobile}?text=${encodeURIComponent(message)}`;
-}
-
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function useToast() {
@@ -242,7 +239,7 @@ function LinkActions({
           target="_blank"
           rel="noopener noreferrer"
         >
-          WhatsApp
+          Send on WhatsApp
         </a>
       </div>
     </>
@@ -663,7 +660,12 @@ export function DeliveryCard({
             link={links.customer}
             whatsapp={whatsappLink(
               d.customerMobile,
-              `Hello ${d.customerName}, your delivery from ${shop.name} (${d.id}) is on its way soon. Track it live on AayaKya: ${links.customer}`,
+              customerWhatsappMessage({
+                customerName: d.customerName,
+                shopName: shop.name,
+                deliveryId: d.id,
+                link: links.customer,
+              }),
             )}
             toast={toast}
           />
@@ -672,7 +674,12 @@ export function DeliveryCard({
             link={links.rider}
             whatsapp={whatsappLink(
               d.riderMobile,
-              `Hello ${d.riderName}, new delivery ${d.id} from ${shop.name}. Open your AayaKya rider link: ${links.rider}`,
+              riderWhatsappMessage({
+                riderName: d.riderName,
+                shopName: shop.name,
+                deliveryId: d.id,
+                link: links.rider,
+              }),
             )}
             toast={toast}
           />

@@ -270,3 +270,22 @@ test("Feature 7: in-delivery chat roles, quick reply, closes on completion", asy
   await assert.rejects(() => store.sendShopMessage(d.id, "thanks"));
   assert.equal((await store.listShopMessages(d.id)).length, 3); // history remains
 });
+
+import { customerWhatsappMessage, riderWhatsappMessage, whatsappLink } from "../lib/share";
+
+test("Feature 8: WhatsApp share links and messages", () => {
+  const link = whatsappLink("+91 98123 45678", "Hello Priya\nTrack: https://x.test/c/abc");
+  assert.ok(link.startsWith("https://wa.me/919812345678?text="));
+  assert.ok(decodeURIComponent(link.split("text=")[1]).includes("https://x.test/c/abc"));
+  const cust = customerWhatsappMessage({
+    customerName: "Priya", shopName: "Sharma Store",
+    deliveryId: "DLV-ABC123", link: "https://x.test/c/abc",
+  });
+  assert.ok(cust.includes("Sharma Store") && cust.includes("DLV-ABC123"));
+  assert.ok(cust.includes("share your location") && cust.includes("4-digit code"));
+  const rider = riderWhatsappMessage({
+    riderName: "Ramesh", shopName: "Sharma Store",
+    deliveryId: "DLV-ABC123", link: "https://x.test/r/xyz",
+  });
+  assert.ok(rider.includes("Start delivery") && rider.includes("https://x.test/r/xyz"));
+});
