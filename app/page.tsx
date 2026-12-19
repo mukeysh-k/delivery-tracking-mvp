@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { Brand, DeliveryCard, Spinner, useToast } from "@/components/ui";
+import { Brand, BrandBar, DeliveryCard, Spinner, useToast } from "@/components/ui";
 import { getStore, isDemoMode } from "@/lib/store";
 import type { Delivery, Shop } from "@/lib/types";
 
@@ -37,6 +37,7 @@ export default function HomePage() {
 
   return (
     <>
+      <BrandBar />
       <div className="topbar">
         <div>
           <p className="shop-name">{shop.name}</p>

@@ -41,6 +41,16 @@ export function Brand({ subtitle }: { subtitle: string }) {
   );
 }
 
+/** Small logo + site title shown on every screen (shop, customer, rider). */
+export function BrandBar() {
+  return (
+    <div className="brand-bar">
+      <span className="brand-mark small" aria-hidden="true">➤</span>
+      <span className="brand-title">AayaKya</span>
+    </div>
+  );
+}
+
 /** Compact distinct header so customer and rider pages never look alike. */
 export function RoleHeader({
   role,
@@ -54,9 +64,14 @@ export function RoleHeader({
   const first = name.trim().split(/\s+/)[0] || name;
   return (
     <header className={`role-banner ${role}`}>
-      <span className="role-chip" role="img" aria-label={role}>
-        {role === "customer" ? "🏠" : "🛵"}
-      </span>
+      <div className="role-top">
+        <span className="role-brand">
+          <span className="role-logo" aria-hidden="true">➤</span> AayaKya
+        </span>
+        <span className="role-chip" role="img" aria-label={role}>
+          {role === "customer" ? "🏠" : "🛵"}
+        </span>
+      </div>
       <h1>Hello{first ? `, ${first}` : ""} 👋</h1>
       <p>
         {role === "customer"

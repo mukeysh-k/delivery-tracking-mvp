@@ -170,3 +170,13 @@ textarea { min-height: 64px; resize: vertical; }
 }
 .role-banner h1 { font-size: 24px; margin: 0; }
 .role-banner p { margin: 4px 0 0; opacity: .92; font-size: 15px; }
+.brand-bar { display: flex; align-items: center; gap: 8px; margin: 4px 0 14px; }
+.brand-mark.small { width: 30px; height: 30px; border-radius: 8px; font-size: 15px; }
+.brand-title { font-size: 19px; font-weight: 800; letter-spacing: -.01em; }
+.role-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.role-brand { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; font-size: 16px; }
+.role-logo {
+  display: inline-grid; place-items: center; width: 26px; height: 26px;
+  border-radius: 7px; background: rgba(255,255,255,.22); font-size: 13px;
+}
+.role-top .role-chip { margin-bottom: 0; }

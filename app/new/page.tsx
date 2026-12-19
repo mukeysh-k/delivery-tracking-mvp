@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { Spinner } from "@/components/ui";
+import { BrandBar, Spinner } from "@/components/ui";
 import { getStore } from "@/lib/store";
 import type { Shop } from "@/lib/types";
 
@@ -55,6 +55,7 @@ export default function NewDeliveryPage() {
 
   return (
     <>
+      <BrandBar />
       <p>
         <Link href="/" className="link-btn">
           ← Back to deliveries
