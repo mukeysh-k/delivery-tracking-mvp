@@ -60,10 +60,12 @@ export function formatAgo(iso: string | null, now = Date.now()): string {
   return min === 1 ? "1 min ago" : `${min} min ago`;
 }
 
-/** "8 min" / "1 hr 5 min" total time from delivery created to delivered. */
+/** "8 min" / "1 hr 5 min" riding time: rider tapped Start -> delivered.
+ *  Old deliveries without a start stamp fall back to created time. */
 export function formatDeliveryDuration(d: Delivery): string | null {
   if (!d.deliveredAt) return null;
-  const ms = new Date(d.deliveredAt).getTime() - new Date(d.createdAt).getTime();
+  const start = d.riderStartedAt ?? d.createdAt;
+  const ms = new Date(d.deliveredAt).getTime() - new Date(start).getTime();
   if (!Number.isFinite(ms) || ms < 0) return null;
   const totalMin = Math.max(1, Math.round(ms / 60_000));
   if (totalMin < 60) return `${totalMin} min`;
@@ -78,6 +80,20 @@ export function DeliveryTimeLine({ delivery: d }: { delivery: Delivery }) {
   return (
     <p className="detail">
       <strong>⏱ Delivery time</strong> {duration}
+    </p>
+  );
+}
+
+/** Shop only: created -> delivered, includes prep/wait before rider starts. */
+export function TotalTimeLine({ delivery: d }: { delivery: Delivery }) {
+  if (!d.deliveredAt || !d.riderStartedAt) return null;
+  const ms = new Date(d.deliveredAt).getTime() - new Date(d.createdAt).getTime();
+  if (!Number.isFinite(ms) || ms < 0) return null;
+  const totalMin = Math.max(1, Math.round(ms / 60_000));
+  const label = totalMin < 60 ? `${totalMin} min` : `${Math.floor(totalMin / 60)} hr${totalMin % 60 ? ` ${totalMin % 60} min` : ""}`;
+  return (
+    <p className="detail">
+      <strong>Total time</strong> {label} (created to delivered)
     </p>
   );
 }
@@ -342,6 +358,7 @@ export function DeliveryCard({
           <p className="detail">Cancelled by shop.</p>
         )}
         <DeliveryTimeLine delivery={d} />
+        <TotalTimeLine delivery={d} />
       </article>
     );
   }

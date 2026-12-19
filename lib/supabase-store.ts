@@ -64,6 +64,7 @@ interface DeliveryRow {
   rider_location_updated_at: string | null;
   rider_sharing: boolean | null;
   delivered_at: string | null;
+  rider_started_at: string | null;
   final_lat: number | null;
   final_lng: number | null;
 }
@@ -101,6 +102,7 @@ export function deliveryFromRow(row: DeliveryRow): Delivery {
     riderLocationUpdatedAt: row.rider_location_updated_at,
     riderSharing: row.rider_sharing ?? false,
     deliveredAt: row.delivered_at ?? null,
+    riderStartedAt: row.rider_started_at ?? null,
     finalLat: row.final_lat ?? null,
     finalLng: row.final_lng ?? null,
   };
@@ -143,6 +145,7 @@ export function tokenLookupFromRpc(
     riderLocationUpdatedAt: str("rider_location_updated_at") || null,
     riderSharing: data.rider_sharing === true,
     deliveredAt: str("delivered_at") || null,
+    riderStartedAt: str("rider_started_at") || null,
     finalLat: num("final_lat"),
     finalLng: num("final_lng"),
   };

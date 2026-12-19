@@ -84,6 +84,8 @@ try {
     customerAfterRider?.delivery.riderSharing === true &&
     customerAfterRider?.delivery.status === "Rider started");
   await store.stopRiderSharing(delivery.riderToken);
+  const startedView = await store.findByToken("customer", delivery.customerToken);
+  check("rider start time recorded", Boolean(startedView?.delivery.riderStartedAt));
   check("stop sharing flips rider_sharing off",
     (await store.findByToken("customer", delivery.customerToken))?.delivery.riderSharing === false);
   let customerGpsRejected = false;

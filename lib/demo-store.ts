@@ -172,6 +172,7 @@ export class DemoStore implements DeliveryStore {
       riderLocationUpdatedAt: null,
       riderSharing: false,
       deliveredAt: null,
+      riderStartedAt: null,
       finalLat: null,
       finalLng: null,
       codeAttempts: 0,
@@ -233,6 +234,7 @@ export class DemoStore implements DeliveryStore {
     delivery.riderLng = lng;
     delivery.riderLocationUpdatedAt = new Date().toISOString();
     delivery.riderSharing = true;
+    delivery.riderStartedAt = delivery.riderStartedAt ?? delivery.riderLocationUpdatedAt;
     if (delivery.status === "Created" || delivery.status === "Location shared") {
       delivery.status = "Rider started";
     }

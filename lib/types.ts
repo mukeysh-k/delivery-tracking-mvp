@@ -39,6 +39,7 @@ export interface Delivery {
   riderLocationUpdatedAt: string | null;
   riderSharing: boolean;
   deliveredAt: string | null;
+  riderStartedAt: string | null;
   finalLat: number | null;
   finalLng: number | null;
   codeAttempts?: number;
