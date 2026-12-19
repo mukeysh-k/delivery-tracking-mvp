@@ -78,3 +78,43 @@ Live app: https://delivery-tracking-mvp.vercel.app
 - Shop completes real deliveries without our help by day 3
 - Customers share location most of the time
 - Shop says they'd pay something per delivery to keep it
+
+## WhatsApp pitch messages (copy-paste)
+
+### For a shop owner you know (Hinglish, friendly)
+
+> Namaste bhaiya 🙏 Main Mukeysh. Maine ek chhota sa delivery tracking
+> tool banaya hai shops ke liye — jaise Zomato/Swiggy me customer rider
+> ko live map par dekhta hai, waisa hi, lekin koi app install nahi karna,
+> sirf WhatsApp link.
+>
+> Aap delivery create karke customer aur rider ko WhatsApp par link
+> bhej dete ho. Customer apni location share karta hai, rider live map
+> par dikhta hai, aur delivery customer ke 4-digit code se complete
+> hoti hai — proof bhi save ho jata hai. "Order kahan pahuncha?" wale
+> calls kam ho jayenge.
+>
+> Main 1-2 hafte ke liye bilkul FREE pilot kar raha hoon, bas aapka
+> honest feedback chahiye. Setup 5 minute lagega, main khud kara dunga.
+> Ek demo delivery karke dikhaun kal?
+
+### For a shop owner you know (English)
+
+> Hi, this is Mukeysh. I've built a simple delivery tracking tool for
+> local shops — your customer watches your rider live on a map, like
+> Zomato/Swiggy, but there's no app to install, just a WhatsApp link.
+>
+> You create a delivery in 30 seconds and send two WhatsApp links.
+> The customer shares their location, the rider shows live on the map
+> with distance and ETA, and delivery completes with the customer's
+> 4-digit code, so you have proof. Fewer "where is my order?" calls.
+>
+> I'm running a free 1-2 week pilot with a few shops — no charge, I
+> just need honest feedback. Setup takes 5 minutes and I'll do it with
+> you. Can I show you one demo delivery tomorrow?
+
+### Short follow-up (if no reply in 2-3 days)
+
+> Bhaiya, bas 5 minute ka demo hai — ek test delivery aapke phone par
+> karke dikha deta hoon, pasand na aaye to koi baat nahi. Pilot free
+> hai, koi charge nahi. Kal kis time theek rahega?
