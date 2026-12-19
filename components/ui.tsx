@@ -34,7 +34,7 @@ export function Brand({ subtitle }: { subtitle: string }) {
         <div className="brand-mark" aria-hidden="true">
           ➤
         </div>
-        <h1>Delivery Tracking</h1>
+        <h1>AayaKya</h1>
       </div>
       <p className="subtitle">{subtitle}</p>
     </>
@@ -54,8 +54,8 @@ export function RoleHeader({
   const first = name.trim().split(/\s+/)[0] || name;
   return (
     <header className={`role-banner ${role}`}>
-      <span className="role-chip">
-        {role === "customer" ? "🏠 CUSTOMER PAGE" : "🛵 RIDER PAGE"}
+      <span className="role-chip" role="img" aria-label={role}>
+        {role === "customer" ? "🏠" : "🛵"}
       </span>
       <h1>Hello{first ? `, ${first}` : ""} 👋</h1>
       <p>
@@ -478,7 +478,7 @@ export function DeliveryCard({
             link={links.customer}
             whatsapp={whatsappLink(
               d.customerMobile,
-              `Hello ${d.customerName}, your delivery from ${shop.name} (${d.id}) is on its way soon. Track it here: ${links.customer}`,
+              `Hello ${d.customerName}, your delivery from ${shop.name} (${d.id}) is on its way soon. Track it live on AayaKya: ${links.customer}`,
             )}
             toast={toast}
           />
@@ -487,7 +487,7 @@ export function DeliveryCard({
             link={links.rider}
             whatsapp={whatsappLink(
               d.riderMobile,
-              `Hello ${d.riderName}, new delivery ${d.id} from ${shop.name}. Open your rider link: ${links.rider}`,
+              `Hello ${d.riderName}, new delivery ${d.id} from ${shop.name}. Open your AayaKya rider link: ${links.rider}`,
             )}
             toast={toast}
           />

@@ -4,11 +4,11 @@ import { DemoBanner } from "@/components/ui";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Delivery Tracking",
+  title: "AayaKya — live delivery tracking for local shops",
   description:
-    "Delivery tracking for local shops, restaurants and pharmacies. Customer and rider need no app — just a link.",
+    "AayaKya: live delivery tracking for local shops, restaurants and pharmacies. Customer and rider need no app — just a link.",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Delivery Tracking" },
+  appleWebApp: { capable: true, title: "AayaKya" },
 };
 
 export const viewport: Viewport = {

@@ -165,8 +165,8 @@ textarea { min-height: 64px; resize: vertical; }
 .role-banner.rider { background: #1d4ed8; }
 .role-chip {
   display: inline-block; background: rgba(255,255,255,.22); color: #fff;
-  font-size: 11px; font-weight: 800; letter-spacing: .12em;
-  padding: 3px 9px; border-radius: 999px; margin-bottom: 8px;
+  font-size: 18px; line-height: 1;
+  padding: 5px 10px; border-radius: 999px; margin-bottom: 8px;
 }
 .role-banner h1 { font-size: 24px; margin: 0; }
 .role-banner p { margin: 4px 0 0; opacity: .92; font-size: 15px; }

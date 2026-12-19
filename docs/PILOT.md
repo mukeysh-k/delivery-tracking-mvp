@@ -83,7 +83,7 @@ Live app: https://delivery-tracking-mvp.vercel.app
 
 ### For a shop owner you know (Hinglish, friendly)
 
-> Namaste bhaiya 🙏 Main Mukeysh. Maine ek chhota sa delivery tracking
+> Namaste bhaiya 🙏 Main Mukeysh. Maine AayaKya naam ka ek chhota sa delivery tracking
 > tool banaya hai shops ke liye — jaise Zomato/Swiggy me customer rider
 > ko live map par dekhta hai, waisa hi, lekin koi app install nahi karna,
 > sirf WhatsApp link.
@@ -100,7 +100,7 @@ Live app: https://delivery-tracking-mvp.vercel.app
 
 ### For a shop owner you know (English)
 
-> Hi, this is Mukeysh. I've built a simple delivery tracking tool for
+> Hi, this is Mukeysh. I've built AayaKya, a simple delivery tracking tool for
 > local shops — your customer watches your rider live on a map, like
 > Zomato/Swiggy, but there's no app to install, just a WhatsApp link.
 >

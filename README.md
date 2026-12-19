@@ -1,4 +1,4 @@
-# Delivery Tracking MVP
+# AayaKya — delivery tracking MVP
 
 A **delivery-tracking-only** product for small vendors in India — local shops,
 restaurants, and pharmacies. No order management: the shop already has orders
