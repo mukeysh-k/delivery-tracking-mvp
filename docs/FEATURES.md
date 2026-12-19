@@ -11,7 +11,7 @@ start the next one.
 | 3 | Rider live GPS | Rider, shop | 1 | ✅ Done — live-verified 15/15, real-ride tested by Mukeysh 2026-12-18 |
 | 4 | Live map for shop and customer | Customer, shop | 2, 3 | ✅ Done — OpenStreetMap, phone tested by Mukeysh 2026-12-18 |
 | 5 | Distance + ETA | Customer, shop, rider | 4 | ✅ Done — road ETA live, phone tested by Mukeysh 2026-12-18 |
-| 6 | Status + delivery code proof | Shop, rider, customer | 1, 3 | 🚧 Built + live-verified 17/17 on 2026-12-19 (SQL run) — pending Mukeysh phone test |
+| 6 | Status + delivery code proof | Shop, rider, customer | 1, 3 | ✅ Done — live-verified 17/17, phone tested by Mukeysh 2026-12-19 |
 | 7 | In-delivery chat | Customer, rider, shop | 1 | Planned |
 | 8 | WhatsApp share links | Shop | 1 | Planned |
 | 9 | API / webhook for integrating apps | Integrating app | 1, 6 | Planned |
