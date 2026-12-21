@@ -300,7 +300,7 @@ export function RiderLiveLine({ delivery: d }: { delivery: Delivery }) {
 }
 
 /** Feature 5: "1.2 km away · arriving in ~8 min" (road ETA when ORS key set). */
-export function EtaLine({ delivery: d }: { delivery: Delivery }) {
+export function EtaLine({ delivery: d, audience = "customer" }: { delivery: Delivery; audience?: "customer" | "rider" }) {
   const [eta, setEta] = useState<Eta | null>(null);
   const riderLat = d.riderLat;
   const riderLng = d.riderLng;
@@ -323,13 +323,13 @@ export function EtaLine({ delivery: d }: { delivery: Delivery }) {
   if (riderLat == null || custLat == null || custLng == null) return null;
   const straight = distanceKm(riderLat, riderLng ?? 0, custLat, custLng);
   if (straight < 0.2) {
-    return <span className="shared-note">🔔 Rider is nearby — please come to the door</span>;
+    return <span className="shared-note">{audience === "rider" ? "🔔 You are nearby — customer is within 200 m" : "🔔 Rider is nearby — please come to the door"}</span>;
   }
   if (!eta) return <span className="waiting-note">Calculating distance…</span>;
   return (
     <span>
-      <strong>{formatDistance(eta.distanceKm)} away</strong> · arriving in ~
-      {eta.durationMin} min
+      <strong>{formatDistance(eta.distanceKm)} away</strong> ·{" "}
+      {audience === "rider" ? `~${eta.durationMin} min left` : `arriving in ~${eta.durationMin} min`}
       {eta.source === "estimate" ? " (approx.)" : ""}
     </span>
   );

@@ -10,6 +10,7 @@ import {
   ChatBox,
   DeliveryTimeLine,
   RoleHeader,
+  EtaLine,
 } from "@/components/ui";
 import { getStore } from "@/lib/store";
 import dynamic from "next/dynamic";
@@ -270,6 +271,19 @@ export default function RiderLinkPage({
         {d.customerLat != null && d.customerLng != null ? (
           <>
             <p className="shared-note">Customer location shared ✓</p>
+            {(myPin || d.riderLat != null) && (
+              <p className="detail" style={{ fontSize: "1.05rem" }}>
+                🛵{" "}
+                <EtaLine
+                  audience="rider"
+                  delivery={{
+                    ...d,
+                    riderLat: myPin?.lat ?? d.riderLat,
+                    riderLng: myPin?.lng ?? d.riderLng,
+                  }}
+                />
+              </p>
+            )}
             <LiveMap
               customerPin={{ lat: d.customerLat, lng: d.customerLng }}
               riderPin={
