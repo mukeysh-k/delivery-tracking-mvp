@@ -12,6 +12,13 @@ import {
   RoleHeader,
 } from "@/components/ui";
 import { getStore } from "@/lib/store";
+import dynamic from "next/dynamic";
+import { riderLiveState } from "@/components/ui";
+
+const LiveMap = dynamic(() => import("@/components/LiveMap"), {
+  ssr: false,
+  loading: () => <p className="loading">Loading map…</p>,
+});
 import type { TokenLookup } from "@/lib/types";
 
 const SEND_EVERY_MS = 7_000; // 5–10s window: free-tier friendly
@@ -263,6 +270,22 @@ export default function RiderLinkPage({
         {d.customerLat != null && d.customerLng != null ? (
           <>
             <p className="shared-note">Customer location shared ✓</p>
+            <LiveMap
+              customerPin={{ lat: d.customerLat, lng: d.customerLng }}
+              riderPin={
+                myPin ??
+                (d.riderLat != null && d.riderLng != null
+                  ? { lat: d.riderLat, lng: d.riderLng }
+                  : null)
+              }
+              riderState={riderLiveState(d)}
+              deliveryId={d.id}
+              height={300}
+            />
+            <p className="detail">
+              Green line is your road route to the customer. Stay on this
+              page so live sharing keeps working.
+            </p>
             <a
               className="btn btn-secondary"
               href={`https://www.google.com/maps/dir/?api=1&destination=${d.customerLat},${d.customerLng}`}
@@ -271,6 +294,10 @@ export default function RiderLinkPage({
             >
               🧭 Open directions in Google Maps
             </a>
+            <p className="detail">
+              ⚠️ Opening Google Maps pauses live sharing until you return
+              to this page.
+            </p>
           </>
         ) : (
           <div className="coming-next">
