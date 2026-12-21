@@ -11,6 +11,7 @@ import {
   DeliveryTimeLine,
   RoleHeader,
   EtaLine,
+  Tabs,
 } from "@/components/ui";
 import { getStore } from "@/lib/store";
 import dynamic from "next/dynamic";
@@ -45,6 +46,7 @@ export default function RiderLinkPage({
   const [completing, setCompleting] = useState(false);
   const [completeError, setCompleteError] = useState("");
   const [, setTick] = useState(0);
+  const [tab, setTab] = useState<"map" | "chat" | "complete">("map");
 
   const watchId = useRef<number | null>(null);
   const lastSentMs = useRef(0);
@@ -249,6 +251,17 @@ export default function RiderLinkPage({
   return (
     <>
       <RoleHeader role="rider" name={d.riderName} shopName={shop?.name ?? "the shop"} />
+      <Tabs
+        tabs={[
+          { id: "map", label: "🗺 Map" },
+          { id: "chat", label: "💬 Chat" },
+          { id: "complete", label: "✅ Complete" },
+        ]}
+        active={tab}
+        onChange={setTab}
+      />
+      {tab === "map" && (
+      <>
       <section className="card">
         <p className="detail" style={{ fontSize: "1.05rem" }}>
           <strong>{d.customerName}</strong>
@@ -339,6 +352,9 @@ export default function RiderLinkPage({
           </div>
         )}
       </section>
+      </>
+      )}
+      {tab === "complete" && (
       <section className="card">
           <label htmlFor="delivery-code">Customer code</label>
           <input
@@ -371,6 +387,8 @@ export default function RiderLinkPage({
             </div>
           )}
       </section>
+      )}
+      {tab === "chat" && (
       <ChatBox
         myRole="rider"
         labels={{ customer: d.customerName, rider: d.riderName, shop: shop?.name ?? "Shop" }}
@@ -378,6 +396,7 @@ export default function RiderLinkPage({
         sendMessage={(body) => getStore().sendTokenMessage(token, body)}
         quickReplies={["On my way", "Reached your building", "Please come down", "Location not clear"]}
       />
+      )}
     </>
   );
 }

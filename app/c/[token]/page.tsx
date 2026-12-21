@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { use, useCallback, useEffect, useState } from "react";
-import { LinkNotFound, DeliveryTimeLine, EtaLine, ChatBox, RoleHeader, RiderLiveLine, Spinner, riderLiveState } from "@/components/ui";
+import { LinkNotFound, DeliveryTimeLine, EtaLine, ChatBox, RoleHeader, RiderLiveLine, Spinner, Tabs, riderLiveState } from "@/components/ui";
 import type { Pin } from "@/components/PinMap";
 import { getStore } from "@/lib/store";
 import type { TokenLookup } from "@/lib/types";
@@ -35,6 +35,7 @@ export default function CustomerLinkPage({
   const [error, setError] = useState("");
   const [denied, setDenied] = useState(false);
   const [manual, setManual] = useState(false);
+  const [tab, setTab] = useState<"track" | "location" | "chat">("track");
 
   const reload = useCallback(async () => {
     const result = await getStore().findByToken("customer", token);
@@ -166,34 +167,28 @@ export default function CustomerLinkPage({
   return (
     <>
       <RoleHeader role="customer" name={d.customerName} shopName={shop?.name ?? "the shop"} />
+      <Tabs
+        tabs={[
+          { id: "track", label: "🛵 Track" },
+          { id: "location", label: shared ? "📍 Location ✓" : "📍 Location" },
+          { id: "chat", label: "💬 Chat" },
+        ]}
+        active={tab}
+        onChange={setTab}
+      />
+      {tab === "track" && (
       <section className="card">
-        <div className="delivery-head">
-          <span className="delivery-id">{d.id}</span>
-          <span className="status-pill">{d.status}</span>
-        </div>
-        <p className="detail">
-          <strong>Shop</strong> {shop?.name ?? "—"}
+        <p className="detail" style={{ fontSize: "1.05rem" }}>
+          <strong>{d.riderName}</strong> · <RiderLiveLine delivery={d} />
         </p>
-        <p className="detail">
-          <strong>Rider</strong> {d.riderName}
-        </p>
-        <div className="code-box">
-          <div className="code">{d.code}</div>
-          <p>
-            Your delivery code. Give this code to the rider only when your
-            delivery arrives.
-          </p>
-        </div>
-      </section>
-
-      <section className="card">
-        <h2>Your rider</h2>
-        <p className="detail">
-          <RiderLiveLine delivery={d} />
-        </p>
-        <p className="detail">
+        <p className="detail" style={{ fontSize: "1.05rem" }}>
           <EtaLine delivery={d} />
         </p>
+        {!shared && (
+          <button className="btn btn-primary" type="button" onClick={() => setTab("location")}>
+            📍 Share my location
+          </button>
+        )}
         {d.riderLat != null && d.riderLng != null ? (
           <LiveMap
             customerPin={
@@ -204,16 +199,20 @@ export default function CustomerLinkPage({
             riderPin={{ lat: d.riderLat, lng: d.riderLng }}
             riderState={riderLiveState(d)}
             deliveryId={d.id}
+            height={280}
           />
         ) : (
-          <p className="detail">
-            The live map will appear here as soon as your rider starts.
-          </p>
+          <p className="detail">Map appears when your rider starts.</p>
         )}
+        <p className="detail" style={{ marginTop: 12 }}>
+          Delivery code <strong style={{ fontSize: "1.3rem", letterSpacing: 2 }}>{d.code}</strong>
+          {" "}— give it to the rider on arrival.
+        </p>
       </section>
+      )}
 
+      {tab === "location" && (
       <section className="card">
-        <h2>Share your location</h2>
         {phase === "shared" && shared ? (
           <>
             <p className="shared-note">Location shared ✓</p>
@@ -315,6 +314,8 @@ export default function CustomerLinkPage({
           </div>
         )}
       </section>
+      )}
+      {tab === "chat" && (
       <ChatBox
         myRole="customer"
         labels={{ customer: d.customerName, rider: d.riderName, shop: shop?.name ?? "Shop" }}
@@ -322,7 +323,7 @@ export default function CustomerLinkPage({
         sendMessage={(body) => getStore().sendTokenMessage(token, body)}
         quickReplies={["I am at the gate", "Please call when you reach", "Location is correct"]}
       />
-      <p className="footer-note">No app needed — this link is your delivery page.</p>
+      )}
     </>
   );
 }

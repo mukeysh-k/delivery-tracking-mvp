@@ -710,3 +710,27 @@ export function LinkNotFound() {
     </>
   );
 }
+
+export function Tabs<T extends string>({
+  tabs, active, onChange,
+}: {
+  tabs: { id: T; label: string }[];
+  active: T;
+  onChange: (id: T) => void;
+}) {
+  return (
+    <nav className="tabs" aria-label="Sections">
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          className={`tab-btn${active === t.id ? " active" : ""}`}
+          onClick={() => onChange(t.id)}
+          aria-pressed={active === t.id}
+        >
+          {t.label}
+        </button>
+      ))}
+    </nav>
+  );
+}
