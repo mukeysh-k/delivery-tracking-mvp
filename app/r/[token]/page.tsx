@@ -250,27 +250,15 @@ export default function RiderLinkPage({
     <>
       <RoleHeader role="rider" name={d.riderName} shopName={shop?.name ?? "the shop"} />
       <section className="card">
-        <div className="delivery-head">
-          <span className="delivery-id">{d.id}</span>
-          <span className="status-pill">{d.status}</span>
-        </div>
-        <p className="detail">
-          <strong>Customer</strong> {d.customerName}
+        <p className="detail" style={{ fontSize: "1.05rem" }}>
+          <strong>{d.customerName}</strong>
+          {d.dropNote ? <> · {d.dropNote}</> : null}
         </p>
-        <p className="detail">
-          <strong>Pickup</strong> {d.pickupNote}
-        </p>
-        <p className="detail">
-          <strong>Drop</strong> {d.dropNote}
-        </p>
-        {d.orderRef && (
-          <p className="detail">
-            <strong>Order ref</strong> {d.orderRef}
-          </p>
+        {d.pickupNote && (
+          <p className="detail">Pickup: {d.pickupNote}</p>
         )}
         {d.customerLat != null && d.customerLng != null ? (
           <>
-            <p className="shared-note">Customer location shared ✓</p>
             {(myPin || d.riderLat != null) && (
               <p className="detail" style={{ fontSize: "1.05rem" }}>
                 🛵{" "}
@@ -294,53 +282,29 @@ export default function RiderLinkPage({
               }
               riderState={riderLiveState(d)}
               deliveryId={d.id}
-              height={300}
+              height={260}
             />
-            <p className="detail">
-              Green line is your road route to the customer. Stay on this
-              page so live sharing keeps working.
-            </p>
             <a
               className="btn btn-secondary"
               href={`https://www.google.com/maps/dir/?api=1&destination=${d.customerLat},${d.customerLng}`}
               target="_blank"
               rel="noreferrer"
             >
-              🧭 Open directions in Google Maps
+              🧭 Google Maps directions
             </a>
-            <p className="detail">
-              ⚠️ Opening Google Maps pauses live sharing until you return
-              to this page.
-            </p>
           </>
         ) : (
-          <div className="coming-next">
-            <strong>Waiting for customer location</strong>
-            The customer has not shared their pin yet. Ask the shop to remind
-            them, then refresh this page.
-          </div>
+          <p className="detail">Waiting for customer location…</p>
         )}
       </section>
 
       <section className="card">
-        <h2>Live GPS sharing</h2>
         {sharing ? (
           <>
             <p className="detail">
-              <span className="live-dot">● Sharing live</span> — shop and
-              customer can see you.
-              {lastSentAt && <> Last sent {formatAgo(lastSentAt)}.</>}
-              {accuracy != null && <> GPS accuracy about {accuracy} m.</>}
-              {dist != null && (
-                <> Customer is about {formatDistance(dist)} away (straight line).</>
-              )}
-            </p>
-            <p className="detail">
-              {wakeLockOn
-                ? "Screen will stay awake while you ride. "
-                : ""}
-              ⚠️ Keep this page open. Locking the screen or switching apps
-              pauses sharing — viewers will see “Location paused”.
+              <span className="live-dot">● Live</span>
+              {lastSentAt && <> · sent {formatAgo(lastSentAt)}</>}
+              {" "}· keep this page open
             </p>
             <button
               className="btn btn-primary"
@@ -360,24 +324,13 @@ export default function RiderLinkPage({
           </>
         ) : (
           <>
-            <p className="detail">
-              Tap Start when you leave the shop. Your location updates every
-              few seconds so the shop and customer stop calling to ask where
-              you are. Only this delivery can see it.
-            </p>
             <button
               className="btn btn-primary"
               type="button"
               onClick={start}
             >
-              🛵 Start delivery — share live GPS
+              🛵 Start delivery
             </button>
-            {d.riderLocationUpdatedAt && (
-              <p className="detail">
-                Last shared {formatAgo(d.riderLocationUpdatedAt)}. Tap Start
-                to share again.
-              </p>
-            )}
           </>
         )}
         {error && (
@@ -385,22 +338,9 @@ export default function RiderLinkPage({
             {error}
           </div>
         )}
-        <button
-          className="btn btn-secondary"
-          type="button"
-          onClick={() => window.location.reload()}
-        >
-          Refresh
-        </button>
       </section>
       <section className="card">
-          <h2>Complete delivery</h2>
-          <p className="detail">
-            Hand over the parcel, ask the customer for their 4-digit delivery
-            code, and enter it here. This stops live sharing and records
-            proof of delivery.
-          </p>
-          <label htmlFor="delivery-code">Customer delivery code</label>
+          <label htmlFor="delivery-code">Customer code</label>
           <input
             id="delivery-code"
             inputMode="numeric"
@@ -438,9 +378,6 @@ export default function RiderLinkPage({
         sendMessage={(body) => getStore().sendTokenMessage(token, body)}
         quickReplies={["On my way", "Reached your building", "Please come down", "Location not clear"]}
       />
-      <p className="footer-note">
-        Never complete a delivery without the customer&apos;s code.
-      </p>
     </>
   );
 }
