@@ -4,7 +4,7 @@
  * /api/eta server route (key in ORS_API_KEY env, never exposed);
  * otherwise a clearly-labelled
  * straight-line estimate so the page never breaks.
- * Calls are throttled: at most every 30 seconds or after ~100 m movement.
+ * Calls are throttled: route is trimmed locally as rider moves; refetch at most every 2 minutes or when off-route.
  */
 import { distanceKm } from "@/lib/geo";
 
@@ -26,8 +26,8 @@ interface CacheEntry {
 }
 
 const cache = new Map<string, CacheEntry>();
-const MIN_INTERVAL_MS = 30_000;
-const MIN_MOVE_KM = 0.1;
+const MIN_INTERVAL_MS = 120_000;
+const OFF_ROUTE_KM = 0.08;
 const AVG_SPEED_KMH = 22; // local delivery average incl. signals
 
 function estimate(riderLat: number, riderLng: number, custLat: number, custLng: number): Eta {
@@ -42,6 +42,18 @@ function estimate(riderLat: number, riderLng: number, custLat: number, custLng: 
   };
 }
 
+
+/** Trim travelled part of route; return remaining route + km, or null if off-route. */
+function trimRoute(route:[number,number][], lat:number, lng:number){
+  let best=0, bestD=Infinity;
+  route.forEach(([la,ln],i)=>{const d=distanceKm(lat,lng,la,ln); if(d<bestD){bestD=d;best=i;}});
+  if(bestD>OFF_ROUTE_KM) return null;
+  const rest=route.slice(best);
+  let km=bestD;
+  for(let i=1;i<rest.length;i++) km+=distanceKm(rest[i-1][0],rest[i-1][1],rest[i][0],rest[i][1]);
+  return {route:[[lat,lng],...rest] as [number,number][], km};
+}
+
 export async function fetchEta(
   cacheKey: string,
   riderLat: number,
@@ -52,14 +64,27 @@ export async function fetchEta(
   const hit = cache.get(cacheKey);
   if (hit) {
     const age = Date.now() - hit.eta.fetchedAt;
-    const moved = distanceKm(hit.riderLat, hit.riderLng, riderLat, riderLng);
-    if (age < MIN_INTERVAL_MS && moved < MIN_MOVE_KM) {
-      // Count ETA down locally between routing calls.
-      const elapsedMin = age / 60_000;
-      return {
-        ...hit.eta,
-        durationMin: Math.max(1, Math.round(hit.eta.durationMin - elapsedMin)),
-      };
+    if (age < MIN_INTERVAL_MS) {
+      // Trim the existing route locally instead of calling routing again:
+      // stable green line, almost no quota use. Off-route -> refetch below.
+      if (hit.eta.route && hit.eta.route.length > 1) {
+        const trimmed = trimRoute(hit.eta.route, riderLat, riderLng);
+        if (trimmed) {
+          return {
+            ...hit.eta,
+            route: trimmed.route,
+            distanceKm: trimmed.km,
+            durationMin: Math.max(1, Math.round((trimmed.km / AVG_SPEED_KMH) * 60)),
+          };
+        }
+        if (age < 15_000) return hit.eta; // avoid refetch storms
+      } else {
+        const elapsedMin = age / 60_000;
+        return {
+          ...hit.eta,
+          durationMin: Math.max(1, Math.round(hit.eta.durationMin - elapsedMin)),
+        };
+      }
     }
   }
 
