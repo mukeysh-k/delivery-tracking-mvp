@@ -201,3 +201,5 @@ textarea { min-height: 64px; resize: vertical; }
 .tabs { display: flex; gap: 6px; background: #e8efec; border-radius: 999px; padding: 4px; margin: 0 0 14px; position: sticky; top: 8px; z-index: 500; }
 .tab-btn { flex: 1; border: 0; background: transparent; padding: 10px 6px; border-radius: 999px; font-size: 15px; font-weight: 700; color: var(--muted); cursor: pointer; }
 .tab-btn.active { background: #fff; color: var(--ink, #14201a); box-shadow: 0 1px 4px rgba(0,0,0,.14); }
+.heading-arrow { position:absolute; top:-14px; left:50%; margin-left:-7px; font-size:14px; color:#15803d; text-shadow:0 0 3px #fff; }
+.live-pin { position:relative; }

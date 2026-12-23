@@ -4,7 +4,7 @@
  * /api/eta server route (key in ORS_API_KEY env, never exposed);
  * otherwise a clearly-labelled
  * straight-line estimate so the page never breaks.
- * Calls are throttled: at most every 2 minutes or after ~500 m movement.
+ * Calls are throttled: at most every 30 seconds or after ~100 m movement.
  */
 import { distanceKm } from "@/lib/geo";
 
@@ -26,8 +26,8 @@ interface CacheEntry {
 }
 
 const cache = new Map<string, CacheEntry>();
-const MIN_INTERVAL_MS = 120_000;
-const MIN_MOVE_KM = 0.5;
+const MIN_INTERVAL_MS = 30_000;
+const MIN_MOVE_KM = 0.1;
 const AVG_SPEED_KMH = 22; // local delivery average incl. signals
 
 function estimate(riderLat: number, riderLng: number, custLat: number, custLng: number): Eta {

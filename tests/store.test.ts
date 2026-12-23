@@ -304,3 +304,13 @@ test("Super admin overview aggregates all shops (demo)", async () => {
   assert.equal(overview?.shops[0].deliveries, 1);
   assert.equal(overview?.deliveries[0].shopName, "Shop A");
 });
+
+import { smoothGpsPoint, bearingDeg } from "../lib/geo";
+test("GPS smoothing rejects jumps and steady pin", () => {
+  const prev = { lat: 32.21, lng: 76.32 };
+  assert.equal(smoothGpsPoint(prev, { lat: 32.22, lng: 76.32 }, 10), null);
+  assert.equal(smoothGpsPoint(prev, { lat: 32.21001, lng: 76.32 }, 20), prev);
+  const moved = smoothGpsPoint(prev, { lat: 32.2105, lng: 76.32 }, 10);
+  assert.ok(moved && moved.lat > prev.lat && moved.lat < 32.2105);
+  assert.ok(Math.abs(bearingDeg(32.21, 76.32, 32.22, 76.32)) < 1);
+});

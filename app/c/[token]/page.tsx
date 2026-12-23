@@ -176,7 +176,7 @@ export default function CustomerLinkPage({
         active={tab}
         onChange={setTab}
       />
-      {tab === "track" && (
+      <div style={{ display: tab === "track" ? undefined : "none" }}>
       <section className="card">
         <p className="detail" style={{ fontSize: "1.05rem" }}>
           <strong>{d.riderName}</strong> · <RiderLiveLine delivery={d} />
@@ -209,9 +209,9 @@ export default function CustomerLinkPage({
           {" "}— give it to the rider on arrival.
         </p>
       </section>
-      )}
+      </div>
 
-      {tab === "location" && (
+      <div style={{ display: tab === "location" ? undefined : "none" }}>
       <section className="card">
         {phase === "shared" && shared ? (
           <>
@@ -314,8 +314,8 @@ export default function CustomerLinkPage({
           </div>
         )}
       </section>
-      )}
-      {tab === "chat" && (
+      </div>
+      <div style={{ display: tab === "chat" ? undefined : "none" }}>
       <ChatBox
         myRole="customer"
         labels={{ customer: d.customerName, rider: d.riderName, shop: shop?.name ?? "Shop" }}
@@ -323,7 +323,7 @@ export default function CustomerLinkPage({
         sendMessage={(body) => getStore().sendTokenMessage(token, body)}
         quickReplies={["I am at the gate", "Please call when you reach", "Location is correct"]}
       />
-      )}
+      </div>
     </>
   );
 }

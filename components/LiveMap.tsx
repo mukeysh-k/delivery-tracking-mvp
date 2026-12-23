@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import type { RiderLiveState } from "@/components/ui";
 import { fetchEta } from "@/lib/eta";
+import { bearingDeg, distanceKm } from "@/lib/geo";
 
 export interface MapPin {
   lat: number;
@@ -35,6 +36,7 @@ export default function LiveMap({
   const lineRef = useRef<unknown>(null);
   const trailRef = useRef<unknown>(null);
   const trailPointsRef = useRef<[number, number][]>([]);
+  const headingRef = useRef<number | null>(null);
   const [route, setRoute] = useState<[number, number][] | null>(null);
   const leafletRef = useRef<unknown>(null);
   const animRef = useRef<number | null>(null);
@@ -126,9 +128,15 @@ export default function LiveMap({
 
     if (riderPin) {
       const paused = riderState === "paused" || riderState === "stopped";
+      const lastTrail = trailPointsRef.current[trailPointsRef.current.length - 1];
+      if (lastTrail && distanceKm(lastTrail[0], lastTrail[1], riderPin.lat, riderPin.lng) > 0.02) {
+        headingRef.current = bearingDeg(lastTrail[0], lastTrail[1], riderPin.lat, riderPin.lng);
+      }
+      const arrow = headingRef.current != null && !paused
+        ? `<span class="heading-arrow" style="transform:rotate(${headingRef.current}deg)">▲</span>` : "";
       const icon = L.divIcon({
         className: "live-marker",
-        html: `<div class="live-pin rider-pin${paused ? " paused" : " live"}">🛵</div>`,
+        html: `<div class="live-pin rider-pin${paused ? " paused" : " live"}">${arrow}🛵</div>`,
         iconSize: [40, 40],
         iconAnchor: [20, 20],
       });
@@ -146,16 +154,25 @@ export default function LiveMap({
         if (animRef.current) cancelAnimationFrame(animRef.current);
         const start = performance.now();
         const step = (now: number) => {
-          const t = Math.min(1, (now - start) / 1000);
+          const raw = Math.min(1, (now - start) / 3500);
+          const t = 1 - (1 - raw) * (1 - raw);
           marker.setLatLng([
             from.lat + (to.lat - from.lat) * t,
             from.lng + (to.lng - from.lng) * t,
           ]);
-          if (t < 1) animRef.current = requestAnimationFrame(step);
+          if (raw < 1) animRef.current = requestAnimationFrame(step);
         };
         animRef.current = requestAnimationFrame(step);
-        if (followRef.current && !map.getBounds().contains(to)) {
-          map.panTo(to);
+        if (followRef.current) {
+          const b = map.getBounds();
+          const latPad = (b.getNorth() - b.getSouth()) * 0.25;
+          const lngPad = (b.getEast() - b.getWest()) * 0.25;
+          if (
+            to.lat > b.getNorth() - latPad || to.lat < b.getSouth() + latPad ||
+            to.lng > b.getEast() - lngPad || to.lng < b.getWest() + lngPad
+          ) {
+            map.panTo(to, { animate: true, duration: 1 });
+          }
         }
       }
     }
@@ -163,7 +180,7 @@ export default function LiveMap({
     // Trail of where the rider has been this session (shows movement).
     if (riderPin) {
       const last = trailPointsRef.current[trailPointsRef.current.length - 1];
-      if (!last || Math.abs(last[0] - riderPin.lat) > 0.00005 || Math.abs(last[1] - riderPin.lng) > 0.00005) {
+      if (!last || distanceKm(last[0], last[1], riderPin.lat, riderPin.lng) > 0.015) {
         trailPointsRef.current = [...trailPointsRef.current.slice(-200), [riderPin.lat, riderPin.lng]];
       }
       if (trailPointsRef.current.length > 1) {
@@ -180,10 +197,12 @@ export default function LiveMap({
     if (customerPin && riderPin) {
       // Solid road route when routing succeeded; dashed straight line
       // only as fallback while route loads / if routing fails.
-      const points: [number, number][] = route ?? [
-        [riderPin.lat, riderPin.lng],
-        [customerPin.lat, customerPin.lng],
-      ];
+      const points: [number, number][] = route
+        ? [[riderPin.lat, riderPin.lng], ...route]
+        : [
+            [riderPin.lat, riderPin.lng],
+            [customerPin.lat, customerPin.lng],
+          ];
       const style = route
         ? { color: "#15803d", weight: 5, opacity: 0.85 }
         : { color: "#15803d", weight: 3, dashArray: "6 8", opacity: 0.7 };

@@ -14,6 +14,7 @@ import {
   Tabs,
 } from "@/components/ui";
 import { getStore } from "@/lib/store";
+import { smoothGpsPoint } from "@/lib/geo";
 import dynamic from "next/dynamic";
 import { riderLiveState } from "@/components/ui";
 
@@ -23,7 +24,7 @@ const LiveMap = dynamic(() => import("@/components/LiveMap"), {
 });
 import type { TokenLookup } from "@/lib/types";
 
-const SEND_EVERY_MS = 7_000; // 5–10s window: free-tier friendly
+const SEND_EVERY_MS = 5_000; // 5–10s window: free-tier friendly
 
 type Phase = "idle" | "starting" | "sharing" | "stopping";
 
@@ -128,9 +129,16 @@ export default function RiderLinkPage({
     void requestWakeLock();
     watchId.current = navigator.geolocation.watchPosition(
       (pos) => {
-        setMyPin({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setAccuracy(Math.round(pos.coords.accuracy));
-        void send(pos.coords.latitude, pos.coords.longitude);
+        setMyPin((prev) => {
+          const smoothed = smoothGpsPoint(
+            prev,
+            { lat: pos.coords.latitude, lng: pos.coords.longitude },
+            pos.coords.accuracy,
+          );
+          if (smoothed && smoothed !== prev) void send(smoothed.lat, smoothed.lng);
+          return smoothed ?? prev;
+        });
       },
       (err) => {
         if (err.code === err.PERMISSION_DENIED) {
@@ -143,7 +151,7 @@ export default function RiderLinkPage({
           setError("GPS signal is weak right now — keep this page open, it will retry automatically.");
         }
       },
-      { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 2000 },
     );
   }
 
@@ -260,7 +268,7 @@ export default function RiderLinkPage({
         active={tab}
         onChange={setTab}
       />
-      {tab === "map" && (
+      <div style={{ display: tab === "map" ? undefined : "none" }}>
       <>
       <section className="card">
         <p className="detail" style={{ fontSize: "1.05rem" }}>
@@ -353,8 +361,8 @@ export default function RiderLinkPage({
         )}
       </section>
       </>
-      )}
-      {tab === "complete" && (
+      </div>
+      <div style={{ display: tab === "complete" ? undefined : "none" }}>
       <section className="card">
           <label htmlFor="delivery-code">Customer code</label>
           <input
@@ -387,8 +395,8 @@ export default function RiderLinkPage({
             </div>
           )}
       </section>
-      )}
-      {tab === "chat" && (
+      </div>
+      <div style={{ display: tab === "chat" ? undefined : "none" }}>
       <ChatBox
         myRole="rider"
         labels={{ customer: d.customerName, rider: d.riderName, shop: shop?.name ?? "Shop" }}
@@ -396,7 +404,7 @@ export default function RiderLinkPage({
         sendMessage={(body) => getStore().sendTokenMessage(token, body)}
         quickReplies={["On my way", "Reached your building", "Please come down", "Location not clear"]}
       />
-      )}
+      </div>
     </>
   );
 }
