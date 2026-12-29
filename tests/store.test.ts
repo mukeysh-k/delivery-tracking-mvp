@@ -353,3 +353,17 @@ test("Today summary counts IST day and average delivery time", async () => {
   const t = todaySummary(deliveries, new Date("2026-12-29T06:00:00Z"));
   assert.deepEqual(t, { total: 2, delivered: 1, active: 1, cancelled: 0, avgMinutes: 30 });
 });
+
+import { planUsage, effectivePlan } from "../lib/plans";
+test("Plans: free 3/day limit, starter 15, growth unlimited, expiry falls back", () => {
+  const mk = (createdAt: string) => ({ createdAt } as never);
+  const today = [mk("2026-12-29T04:00:00Z"), mk("2026-12-29T05:00:00Z"), mk("2026-12-29T06:00:00Z")];
+  const now = new Date("2026-12-29T07:00:00Z");
+  assert.equal(planUsage("free", null, today, now).atLimit, true);
+  assert.equal(planUsage("free", null, today.slice(0, 2), now).remaining, 1);
+  assert.equal(planUsage("starter", null, today, now).remaining, 12);
+  assert.equal(planUsage("growth", null, today, now).remaining, null);
+  assert.equal(effectivePlan("starter", "2026-12-01T00:00:00Z", now).id, "free");
+  assert.equal(effectivePlan("starter", "2027-01-29T00:00:00Z", now).id, "starter");
+  assert.equal(planUsage(undefined, null, [], now).plan.id, "free");
+});

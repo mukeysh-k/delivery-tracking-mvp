@@ -42,6 +42,8 @@ interface ShopRow {
   name: string;
   mobile: string;
   created_at: string;
+  plan?: string | null;
+  plan_expires_at?: string | null;
 }
 
 interface DeliveryRow {
@@ -78,6 +80,8 @@ export function shopFromRow(row: ShopRow): Shop {
     name: row.name,
     mobile: row.mobile,
     createdAt: row.created_at,
+    plan: row.plan ?? "free",
+    planExpiresAt: row.plan_expires_at ?? null,
   };
 }
 
@@ -243,10 +247,21 @@ export class SupabaseStore implements DeliveryStore {
     if (!data.user) return null;
     const { data: row, error } = await this.client
       .from("shops")
-      .select("id,name,mobile,created_at")
+      .select("id,name,mobile,created_at,plan,plan_expires_at")
       .eq("owner_id", data.user.id)
       .maybeSingle();
-    if (error || !row) return null;
+    if (error) {
+      // plans.sql not run yet: plan columns do not exist. Fall back so
+      // login keeps working; everyone counts as Free until then.
+      const retry = await this.client
+        .from("shops")
+        .select("id,name,mobile,created_at")
+        .eq("owner_id", data.user.id)
+        .maybeSingle();
+      if (retry.error || !retry.data) return null;
+      return shopFromRow(retry.data as ShopRow);
+    }
+    if (!row) return null;
     return shopFromRow(row as ShopRow);
   }
 
@@ -300,6 +315,11 @@ export class SupabaseStore implements DeliveryStore {
         .single();
       if (!error && row) return deliveryFromRow(row as DeliveryRow);
       if (error?.code !== "23505") {
+        if (error?.message.includes("PLAN_LIMIT")) {
+          throw new Error(
+            "Aaj ki limit khatam ho gayi hai. Kal phir free delivery milengi, ya Starter plan le lo — 15 delivery/day sirf ₹299/month. Plans page dekho.",
+          );
+        }
         throw new Error(error?.message ?? "Could not create the delivery.");
       }
     }

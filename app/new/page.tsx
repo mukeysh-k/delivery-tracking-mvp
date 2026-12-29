@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { BrandBar, Spinner, LoadingScreen } from "@/components/ui";
 import { getStore } from "@/lib/store";
 import { recentPeople, type SavedPerson } from "@/lib/insights";
+import { planUsage, type PlanUsage } from "@/lib/plans";
 import type { Shop } from "@/lib/types";
 
 export default function NewDeliveryPage() {
@@ -14,6 +15,7 @@ export default function NewDeliveryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [usage, setUsage] = useState<PlanUsage | null>(null);
   const [customers, setCustomers] = useState<SavedPerson[]>([]);
   const [riders, setRiders] = useState<SavedPerson[]>([]);
   const [form, setForm] = useState({
@@ -32,6 +34,7 @@ export default function NewDeliveryPage() {
       }
       setShop(current);
       const past = await getStore().listDeliveries(current.id).catch(() => []);
+      setUsage(planUsage(current.plan, current.planExpiresAt, past));
       setCustomers(recentPeople(past, "customer"));
       setRiders(recentPeople(past, "rider"));
       setLoading(false);
@@ -67,6 +70,22 @@ export default function NewDeliveryPage() {
       <p className="subtitle">
         Only these details. You will get a customer link and a rider link.
       </p>
+      {usage && usage.remaining !== null && (
+        <div className={usage.atLimit ? "error show" : "success"}>
+          {usage.atLimit ? (
+            <>
+              Aaj ki {usage.plan.dailyLimit} delivery ki limit khatam ho gayi hai.
+              Kal phir free delivery milengi, ya{" "}
+              <Link href="/plans">Starter plan dekho — 15/day, ₹299/month</Link>.
+            </>
+          ) : (
+            <>
+              {usage.plan.name} plan · aaj {usage.usedToday}/{usage.plan.dailyLimit}{" "}
+              delivery use ho gayi, {usage.remaining} bachi hai.
+            </>
+          )}
+        </div>
+      )}
       <section className="card">
         <form noValidate onSubmit={onSubmit}>
           {customers.length > 0 && (
@@ -153,7 +172,7 @@ export default function NewDeliveryPage() {
           <button
             className="btn btn-primary"
             type="submit"
-            disabled={submitting}
+            disabled={submitting || Boolean(usage?.atLimit)}
             aria-busy={submitting}
           >
             {submitting ? (

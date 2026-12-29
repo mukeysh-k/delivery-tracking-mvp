@@ -6,6 +6,7 @@ import { Brand, BrandBar, DeliveryCard, Spinner, useToast, LoadingScreen } from 
 import { getStore, isDemoMode } from "@/lib/store";
 import { todaySummary } from "@/lib/insights";
 import { InstallAppButton } from "@/components/Pwa";
+import { planUsage } from "@/lib/plans";
 import type { Delivery, Shop } from "@/lib/types";
 
 export default function HomePage() {
@@ -77,6 +78,19 @@ export default function HomePage() {
         </Link>
       )}
 
+      {!isAdmin && (() => {
+        const u = planUsage(shop.plan, shop.planExpiresAt, deliveries);
+        return (
+          <div className="plan-usage">
+            <span>
+              {u.plan.emoji} <strong>{u.plan.name} plan</strong> · aaj {u.usedToday}
+              {u.plan.dailyLimit === null ? " delivery" : `/${u.plan.dailyLimit} delivery`}
+              {u.atLimit ? " · limit khatam" : ""}
+            </span>
+            <Link href="/plans" className="link-btn">Plans →</Link>
+          </div>
+        );
+      })()}
       <InstallAppButton />
 
       {!isAdmin && deliveries.length > 0 && (() => {

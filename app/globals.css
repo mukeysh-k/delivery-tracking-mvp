@@ -241,3 +241,10 @@ textarea { min-height: 64px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   .loading-rider, .loading-pin, .loading-brand, .loading-dots span { animation: none; }
 }
+.plan-card { margin-bottom: 16px; }
+.plan-current { border: 2px solid var(--green); }
+.plan-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.plan-badge { background: var(--green); color: #fff; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
+.plan-price { font-size: 30px; font-weight: 800; margin: 4px 0; }
+.plan-features { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.plan-usage { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 14px; }

@@ -13,6 +13,9 @@ export interface Shop {
   name: string;
   mobile: string;
   createdAt: string;
+  /** Pricing plan id (free/starter/growth); set by admin, never by the shop. */
+  plan?: string;
+  planExpiresAt?: string | null;
 }
 
 export interface Delivery {
