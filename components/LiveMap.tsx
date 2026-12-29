@@ -203,8 +203,10 @@ export default function LiveMap({
             [riderPin.lat, riderPin.lng],
             [customerPin.lat, customerPin.lng],
           ];
+      // dashArray must be explicitly cleared, else Leaflet keeps the
+      // fallback dashes under the solid road route.
       const style = route
-        ? { color: "#15803d", weight: 5, opacity: 0.85 }
+        ? { color: "#15803d", weight: 5, opacity: 0.85, dashArray: undefined }
         : { color: "#15803d", weight: 3, dashArray: "6 8", opacity: 0.7 };
       if (!lineRef.current) {
         lineRef.current = L.polyline(points, style).addTo(map);
