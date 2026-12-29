@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Brand, BrandBar, DeliveryCard, Spinner, useToast, LoadingScreen } from "@/components/ui";
 import { getStore, isDemoMode } from "@/lib/store";
 import { todaySummary } from "@/lib/insights";
+import { InstallAppButton } from "@/components/Pwa";
 import type { Delivery, Shop } from "@/lib/types";
 
 export default function HomePage() {
@@ -75,6 +76,8 @@ export default function HomePage() {
           + Create delivery
         </Link>
       )}
+
+      <InstallAppButton />
 
       {!isAdmin && deliveries.length > 0 && (() => {
         const t = todaySummary(deliveries);
