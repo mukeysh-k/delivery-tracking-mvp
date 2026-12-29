@@ -72,6 +72,23 @@ export default function HomePage() {
             from their own accounts.
           </p>
         </>
+      ) : shop.status === "pending" ? (
+        <div className="card empty">
+          <h2>⏳ Approval pending</h2>
+          <p>
+            Aapka account ban gaya hai. Admin approve karega tab delivery
+            bana sakte ho — aam taur par kuch ghanto me ho jata hai.
+            Page refresh karke check karte raho.
+          </p>
+        </div>
+      ) : shop.status === "rejected" ? (
+        <div className="card empty">
+          <h2>Account approved nahi hua</h2>
+          <p>
+            Is account ko admin ne approve nahi kiya. Galti lagi to AayaKya
+            team se WhatsApp par baat karo.
+          </p>
+        </div>
       ) : (
         <Link className="btn btn-primary" href="/new">
           + Create delivery

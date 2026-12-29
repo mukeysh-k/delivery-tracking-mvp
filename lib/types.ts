@@ -16,6 +16,8 @@ export interface Shop {
   /** Pricing plan id (free/starter/growth); set by admin, never by the shop. */
   plan?: string;
   planExpiresAt?: string | null;
+  /** Admin approval: pending shops cannot create deliveries. */
+  status?: "pending" | "approved" | "rejected";
 }
 
 export interface Delivery {
@@ -70,6 +72,7 @@ export interface ChatMessage {
 export interface AdminOverview {
   stats: {
     shops: number;
+    pending: number;
     deliveries: number;
     deliveriesToday: number;
     active: number;
@@ -81,6 +84,8 @@ export interface AdminOverview {
     name: string;
     mobile: string;
     isAdmin: boolean;
+    status: string;
+    plan: string;
     createdAt: string;
     deliveries: number;
     delivered: number;
@@ -135,4 +140,6 @@ export interface DeliveryStore {
   sendShopMessage(deliveryId: string, body: string): Promise<ChatMessage>;
   /** Super admin (read-only): null when the signed-in shop is not admin. */
   adminOverview(): Promise<AdminOverview | null>;
+  /** Super admin approves/rejects a shop account. */
+  setShopStatus(shopId: string, status: "pending" | "approved" | "rejected"): Promise<void>;
 }

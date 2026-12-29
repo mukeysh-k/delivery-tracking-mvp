@@ -11,6 +11,22 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+
+  async function changeStatus(shopId: string, name: string, next: "approved" | "rejected") {
+    setBusyId(shopId);
+    setNotice("");
+    try {
+      await getStore().setShopStatus(shopId, next);
+      setData(await getStore().adminOverview());
+      setNotice(`${name} ${next === "approved" ? "approve ho gaya ✅" : "reject ho gaya"}`);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Could not update.");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   useEffect(() => {
     void (async () => {
@@ -62,6 +78,7 @@ export default function AdminPage() {
 
   const stats: [string, number][] = [
     ["Client shops", data.stats.shops],
+    ["Pending approval", data.stats.pending],
     ["Deliveries today", data.stats.deliveriesToday],
     ["Active now", data.stats.active],
     ["Delivered", data.stats.delivered],
@@ -74,7 +91,7 @@ export default function AdminPage() {
       <BrandBar />
       <h1>Super admin</h1>
       <p className="subtitle">
-        All AayaKya clients and deliveries. Read-only.
+        All AayaKya clients and deliveries. New shops need your approval.
       </p>
 
       <div className="admin-stats">
@@ -93,6 +110,47 @@ export default function AdminPage() {
         aria-label="Search admin data"
       />
 
+      {notice && <div className="success">{notice}</div>}
+
+      {data.shops.some((s) => s.status === "pending") && (
+        <>
+          <h2 className="admin-heading">
+            ⏳ Pending approval ({data.shops.filter((s) => s.status === "pending").length})
+          </h2>
+          {data.shops
+            .filter((s) => s.status === "pending")
+            .map((s) => (
+              <article key={s.id} className="card admin-row">
+                <div className="delivery-head">
+                  <strong>{s.name}</strong>
+                  <span className="status-pill">pending</span>
+                </div>
+                <p className="detail">
+                  📱 {s.mobile} · Registered {formatTime(s.createdAt)}
+                </p>
+                <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={busyId === s.id}
+                    onClick={() => void changeStatus(s.id, s.name, "approved")}
+                  >
+                    ✅ Approve
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={busyId === s.id}
+                    onClick={() => void changeStatus(s.id, s.name, "rejected")}
+                  >
+                    ❌ Reject
+                  </button>
+                </div>
+              </article>
+            ))}
+        </>
+      )}
+
       <h2 className="admin-heading">Clients ({shops.length})</h2>
       {shops.length === 0 ? (
         <p className="detail">No shops match.</p>
@@ -109,8 +167,16 @@ export default function AdminPage() {
               </span>
             </div>
             <p className="detail">
-              📱 {s.mobile} · Joined {formatTime(s.createdAt)}
+              📱 {s.mobile} · Joined {formatTime(s.createdAt)} · {s.status} · {s.plan} plan
             </p>
+            {s.status !== "approved" && (
+              <div style={{ display: "flex", gap: 10, margin: "8px 0" }}>
+                <button type="button" className="btn btn-primary" disabled={busyId === s.id}
+                  onClick={() => void changeStatus(s.id, s.name, "approved")}>
+                  ✅ Approve
+                </button>
+              </div>
+            )}
             <p className="detail">
               ✅ {s.delivered} delivered
               {s.lastDeliveryAt

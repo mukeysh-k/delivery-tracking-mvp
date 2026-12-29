@@ -44,6 +44,7 @@ interface ShopRow {
   created_at: string;
   plan?: string | null;
   plan_expires_at?: string | null;
+  status?: string | null;
 }
 
 interface DeliveryRow {
@@ -82,6 +83,7 @@ export function shopFromRow(row: ShopRow): Shop {
     createdAt: row.created_at,
     plan: row.plan ?? "free",
     planExpiresAt: row.plan_expires_at ?? null,
+    status: (row.status as Shop["status"]) ?? "approved",
   };
 }
 
@@ -247,7 +249,7 @@ export class SupabaseStore implements DeliveryStore {
     if (!data.user) return null;
     const { data: row, error } = await this.client
       .from("shops")
-      .select("id,name,mobile,created_at,plan,plan_expires_at")
+      .select("id,name,mobile,created_at,plan,plan_expires_at,status")
       .eq("owner_id", data.user.id)
       .maybeSingle();
     if (error) {
@@ -315,6 +317,11 @@ export class SupabaseStore implements DeliveryStore {
         .single();
       if (!error && row) return deliveryFromRow(row as DeliveryRow);
       if (error?.code !== "23505") {
+        if (error?.message.includes("SHOP_NOT_APPROVED")) {
+          throw new Error(
+            "Aapka account abhi approval ke liye pending hai. Admin approve karega tab delivery bana sakte ho.",
+          );
+        }
         if (error?.message.includes("PLAN_LIMIT")) {
           throw new Error(
             "Aaj ki limit khatam ho gayi hai. Kal phir free delivery milengi, ya Starter plan le lo — 15 delivery/day sirf ₹299/month. Plans page dekho.",
@@ -498,6 +505,7 @@ export class SupabaseStore implements DeliveryStore {
     return {
       stats: {
         shops: raw.stats.shops ?? 0,
+        pending: raw.stats.pending ?? 0,
         deliveries: raw.stats.deliveries ?? 0,
         deliveriesToday: raw.stats.deliveries_today ?? 0,
         active: raw.stats.active ?? 0,
@@ -506,7 +514,8 @@ export class SupabaseStore implements DeliveryStore {
       },
       shops: raw.shops.map((x) => ({
         id: String(x.id), name: String(x.name), mobile: String(x.mobile),
-        isAdmin: Boolean(x.is_admin), createdAt: String(x.created_at),
+        isAdmin: Boolean(x.is_admin), status: String(x.status ?? "approved"),
+        plan: String(x.plan ?? "free"), createdAt: String(x.created_at),
         deliveries: Number(x.deliveries ?? 0), delivered: Number(x.delivered ?? 0),
         lastDeliveryAt: (x.last_delivery_at as string | null) ?? null,
       })),
@@ -519,5 +528,16 @@ export class SupabaseStore implements DeliveryStore {
         deliveredAt: (x.delivered_at as string | null) ?? null,
       })),
     };
+  }
+
+  async setShopStatus(
+    shopId: string,
+    status: "pending" | "approved" | "rejected",
+  ): Promise<void> {
+    const { error } = await this.client.rpc("set_shop_status", {
+      p_shop_id: shopId,
+      p_status: status,
+    });
+    if (error) throw new Error(error.message);
   }
 }

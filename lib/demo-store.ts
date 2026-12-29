@@ -356,6 +356,10 @@ export class DemoStore implements DeliveryStore {
     return rest;
   }
 
+  async setShopStatus(): Promise<void> {
+    // Demo mode has no approval gate.
+  }
+
   async adminOverview(): Promise<AdminOverview> {
     const db = this.load();
     const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -363,6 +367,7 @@ export class DemoStore implements DeliveryStore {
     return {
       stats: {
         shops: db.shops.length,
+        pending: 0,
         deliveries: db.deliveries.length,
         deliveriesToday: db.deliveries.filter((d) => new Date(d.createdAt) >= today).length,
         active: db.deliveries.filter((d) => d.status !== "Delivered" && d.status !== "Cancelled").length,
@@ -373,6 +378,8 @@ export class DemoStore implements DeliveryStore {
         const mine = db.deliveries.filter((d) => d.shopId === shop.id);
         return {
           id: shop.id, name: shop.name, mobile: shop.mobile, isAdmin: false,
+        status: "approved",
+        plan: "free",
           createdAt: shop.createdAt, deliveries: mine.length,
           delivered: mine.filter((d) => d.status === "Delivered").length,
           lastDeliveryAt: mine[0]?.createdAt ?? null,
