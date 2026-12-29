@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { Brand, BrandBar, DeliveryCard, Spinner, useToast } from "@/components/ui";
+import { Brand, BrandBar, DeliveryCard, Spinner, useToast, LoadingScreen } from "@/components/ui";
 import { getStore, isDemoMode } from "@/lib/store";
 import { todaySummary } from "@/lib/insights";
 import type { Delivery, Shop } from "@/lib/types";
@@ -37,7 +37,7 @@ export default function HomePage() {
     return () => clearInterval(t);
   }, []);
 
-  if (loading) return <p className="loading">Loading…</p>;
+  if (loading) return <LoadingScreen />;
   if (!shop) return <AuthPage onDone={refresh} />;
 
   return (

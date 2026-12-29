@@ -210,3 +210,34 @@ textarea { min-height: 64px; resize: vertical; }
 .today-stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 8px; display: flex; flex-direction: column; gap: 2px; text-align: center; }
 .today-stat-value { font-size: 22px; font-weight: 800; }
 .today-stat-label { font-size: 11px; color: var(--muted); font-weight: 700; }
+
+/* Loading screen: rider scoots shop -> home along a dashed route */
+.loading-screen { text-align: center; padding: 72px 16px 40px; }
+.loading-route { position: relative; width: min(320px, 86vw); height: 72px; margin: 0 auto; }
+.loading-track { position: absolute; left: 34px; right: 34px; bottom: 14px; border-bottom: 3px dashed #9fc7ae; animation: loading-dash 0.7s linear infinite; }
+@keyframes loading-dash { to { transform: translateX(0); border-bottom-color: #9fc7ae; } }
+.loading-shop { position: absolute; left: 0; bottom: 16px; font-size: 30px; }
+.loading-home { position: absolute; right: 0; bottom: 16px; font-size: 30px; }
+.loading-pin { position: absolute; right: 4px; bottom: 46px; font-size: 18px; animation: loading-bounce 1s ease-in-out infinite; }
+@keyframes loading-bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+.loading-rider { position: absolute; bottom: 18px; left: 30px; font-size: 34px; transform: scaleX(-1); animation: loading-ride 2.2s ease-in-out infinite; }
+@keyframes loading-ride {
+  0% { left: 30px; transform: scaleX(-1) translateY(0) rotate(0deg); }
+  12% { transform: scaleX(-1) translateY(-2px) rotate(-2deg); }
+  25% { transform: scaleX(-1) translateY(0) rotate(0deg); }
+  45% { left: calc(100% - 72px); transform: scaleX(-1) translateY(-2px) rotate(2deg); }
+  55% { left: calc(100% - 72px); transform: scaleX(1) translateY(0); }
+  70% { transform: scaleX(1) translateY(-2px) rotate(2deg); }
+  90% { left: 30px; transform: scaleX(1) translateY(0); }
+  100% { left: 30px; transform: scaleX(-1) translateY(0); }
+}
+.loading-brand { margin: 18px 0 2px; font-size: 22px; font-weight: 800; color: var(--green, #15803d); animation: loading-pulse 1.6s ease-in-out infinite; }
+@keyframes loading-pulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+.loading-label { margin: 0; color: var(--muted); font-size: 15px; }
+.loading-dots span { animation: loading-dot 1.2s infinite; opacity: .2; }
+.loading-dots span:nth-child(2) { animation-delay: .2s; }
+.loading-dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes loading-dot { 0%,60%,100% { opacity: .2; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .loading-rider, .loading-pin, .loading-brand, .loading-dots span { animation: none; }
+}

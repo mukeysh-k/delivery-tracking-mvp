@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BrandBar, formatTime } from "@/components/ui";
+import { BrandBar, formatTime, LoadingScreen } from "@/components/ui";
 import { getStore } from "@/lib/store";
 import type { AdminOverview } from "@/lib/types";
 
@@ -24,7 +24,7 @@ export default function AdminPage() {
     })();
   }, []);
 
-  if (loading) return <p className="loading">Loading admin…</p>;
+  if (loading) return <LoadingScreen label="Loading admin…" />;
 
   if (!data) {
     return (

@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { use, useCallback, useEffect, useState } from "react";
-import { LinkNotFound, DeliveryTimeLine, EtaLine, ChatBox, RoleHeader, RiderLiveLine, Spinner, Tabs, riderLiveState } from "@/components/ui";
+import { LinkNotFound, DeliveryTimeLine, EtaLine, ChatBox, RoleHeader, RiderLiveLine, Spinner, Tabs, riderLiveState, LoadingScreen } from "@/components/ui";
 import type { Pin } from "@/components/PinMap";
 import { getStore } from "@/lib/store";
 import type { TokenLookup } from "@/lib/types";
@@ -10,12 +10,12 @@ import type { TokenLookup } from "@/lib/types";
 // Leaflet needs the browser; load the map only on the client.
 const LiveMap = dynamic(() => import("@/components/LiveMap"), {
   ssr: false,
-  loading: () => <p className="loading">Loading live map…</p>,
+  loading: () => <LoadingScreen label="Loading live map…" />,
 });
 
 const PinMap = dynamic(() => import("@/components/PinMap"), {
   ssr: false,
-  loading: () => <p className="loading">Loading map…</p>,
+  loading: () => <LoadingScreen label="Loading map…" />,
 });
 
 type Phase = "idle" | "locating" | "adjust" | "saving" | "shared";
@@ -115,7 +115,7 @@ export default function CustomerLinkPage({
     }
   }
 
-  if (loading) return <p className="loading">Loading your delivery…</p>;
+  if (loading) return <LoadingScreen label="Loading your delivery…" />;
   if (!found) return <LinkNotFound />;
 
   const { delivery: d, shop } = found;

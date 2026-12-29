@@ -11,8 +11,31 @@ export { distanceKm, formatDistance };
 
 const LiveMap = dynamic(() => import("@/components/LiveMap"), {
   ssr: false,
-  loading: () => <p className="loading">Loading live map…</p>,
+  loading: () => <LoadingScreen label="Loading live map…" />,
 });
+
+/**
+ * Full-page loading: the rider scoots along a dashed route from shop to home.
+ * Pure CSS, no images — the brand story in one loop.
+ */
+export function LoadingScreen({ label = "Loading…" }: { label?: string }) {
+  return (
+    <div className="loading-screen" role="status" aria-label={label}>
+      <div className="loading-route" aria-hidden="true">
+        <span className="loading-shop">🏪</span>
+        <span className="loading-track" />
+        <span className="loading-rider">🛵</span>
+        <span className="loading-home">🏠</span>
+        <span className="loading-pin">📍</span>
+      </div>
+      <p className="loading-brand">➤ AayaKya</p>
+      <p className="loading-label">
+        {label.replace(/…$/, "")}
+        <span className="loading-dots"><span>.</span><span>.</span><span>.</span></span>
+      </p>
+    </div>
+  );
+}
 
 /** Small loading spinner shown inside a button while a submit is in flight. */
 export function Spinner() {

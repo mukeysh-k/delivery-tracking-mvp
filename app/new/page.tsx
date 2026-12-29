@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { BrandBar, Spinner } from "@/components/ui";
+import { BrandBar, Spinner, LoadingScreen } from "@/components/ui";
 import { getStore } from "@/lib/store";
 import { recentPeople, type SavedPerson } from "@/lib/insights";
 import type { Shop } from "@/lib/types";
@@ -53,7 +53,7 @@ export default function NewDeliveryPage() {
     }
   }
 
-  if (loading) return <p className="loading">Loading…</p>;
+  if (loading) return <LoadingScreen />;
 
   return (
     <>

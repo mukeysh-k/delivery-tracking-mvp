@@ -11,8 +11,7 @@ import {
   DeliveryTimeLine,
   RoleHeader,
   EtaLine,
-  Tabs,
-} from "@/components/ui";
+  Tabs, LoadingScreen } from "@/components/ui";
 import { getStore } from "@/lib/store";
 import { smoothGpsPoint } from "@/lib/geo";
 import dynamic from "next/dynamic";
@@ -20,7 +19,7 @@ import { riderLiveState } from "@/components/ui";
 
 const LiveMap = dynamic(() => import("@/components/LiveMap"), {
   ssr: false,
-  loading: () => <p className="loading">Loading map…</p>,
+  loading: () => <LoadingScreen label="Loading map…" />,
 });
 import type { TokenLookup } from "@/lib/types";
 
@@ -206,7 +205,7 @@ export default function RiderLinkPage({
     };
   }, []);
 
-  if (loading) return <p className="loading">Loading your delivery job…</p>;
+  if (loading) return <LoadingScreen label="Loading your delivery job…" />;
   if (!found) return <LinkNotFound />;
 
   const { delivery: d, shop } = found;
