@@ -1,6 +1,11 @@
 /**
  * Live end-to-end check against the real Supabase project (Feature 1).
  * Run:  set -a; . ./.env.local; set +a; npx tsx scripts/verify-supabase.ts
+ * NOTE (approval gate): new shops start pending and cannot create
+ * deliveries until the super admin approves them. For a full run, set
+ * TEST_SHOP_MOBILE + TEST_SHOP_PASSWORD to an approved test shop.
+ * Without them, the script signs up a fresh shop, verifies the pending
+ * block, and stops.
  * Creates a clearly-labelled test shop + delivery, verifies sign-up,
  * login, dashboard list, customer/rider token views and tamper rejection,
  * then deletes the test delivery + shop rows. (The synthetic Auth user
@@ -28,9 +33,26 @@ async function main() {
 let shopId = "";
 let deliveryId = "";
 try {
-  const shop = await store.signUpShop("TEST SHOP (auto-check)", mobile, password);
+  const testMobile = process.env.TEST_SHOP_MOBILE;
+  const testPassword = process.env.TEST_SHOP_PASSWORD;
+  const shop = testMobile && testPassword
+    ? await store.logInShop(testMobile, testPassword)
+    : await store.signUpShop("TEST SHOP (auto-check)", mobile, password);
   shopId = shop.id;
-  check("shop sign-up (mobile + password)", Boolean(shop.id));
+  check("shop sign-up/login (mobile + password)", Boolean(shop.id));
+  if (shop.status === "pending") {
+    let blocked = false;
+    try {
+      await store.createDelivery(shop.id, {
+        customerName: "Test", customerMobile: "9812345678",
+        riderName: "Test", riderMobile: "9898765432",
+        pickupNote: "counter", dropNote: "home", orderRef: "",
+      });
+    } catch { blocked = true; }
+    check("pending shop cannot create delivery (approval gate)", blocked);
+    console.log("Approve this test shop in /admin, then re-run with TEST_SHOP_MOBILE/PASSWORD for the full check.");
+    return;
+  }
 
   const delivery = await store.createDelivery(shop.id, {
     customerName: "Test Customer",
