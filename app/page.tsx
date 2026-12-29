@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { Brand, BrandBar, DeliveryCard, Spinner, useToast } from "@/components/ui";
 import { getStore, isDemoMode } from "@/lib/store";
+import { todaySummary } from "@/lib/insights";
 import type { Delivery, Shop } from "@/lib/types";
 
 export default function HomePage() {
@@ -74,6 +75,18 @@ export default function HomePage() {
           + Create delivery
         </Link>
       )}
+
+      {!isAdmin && deliveries.length > 0 && (() => {
+        const t = todaySummary(deliveries);
+        return (
+          <div className="today-summary" aria-label="Today summary">
+            <div className="today-stat"><span className="today-stat-value">{t.total}</span><span className="today-stat-label">TODAY</span></div>
+            <div className="today-stat"><span className="today-stat-value">{t.delivered}</span><span className="today-stat-label">DELIVERED</span></div>
+            <div className="today-stat"><span className="today-stat-value">{t.active}</span><span className="today-stat-label">ACTIVE</span></div>
+            <div className="today-stat"><span className="today-stat-value">{t.avgMinutes === null ? "—" : `${t.avgMinutes}m`}</span><span className="today-stat-label">AVG TIME</span></div>
+          </div>
+        );
+      })()}
 
       <p className="subtitle" style={{ marginTop: 20 }}>
         {deliveries.length

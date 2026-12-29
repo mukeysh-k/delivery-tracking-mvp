@@ -314,3 +314,42 @@ test("GPS smoothing rejects jumps and steady pin", () => {
   assert.ok(moved && moved.lat > prev.lat && moved.lat < 32.2105);
   assert.ok(Math.abs(bearingDeg(32.21, 76.32, 32.22, 76.32)) < 1);
 });
+
+import { recentPeople, todaySummary } from "../lib/insights";
+test("Repeat delivery: recent customers/riders from history, newest first", async () => {
+  const store = new DemoStore(memoryStorage());
+  const shop = await store.signUpShop("Shop R", "9876501239", "secret1");
+  const mk = (cn: string, cm: string, rn: string, rm: string, drop: string) =>
+    store.createDelivery(shop.id, { customerName: cn, customerMobile: cm, riderName: rn, riderMobile: rm, pickupNote: "Counter", dropNote: drop, orderRef: "" });
+  await mk("Priya", "9811111111", "Ramesh", "9898989898", "Old gate");
+  await new Promise((r) => setTimeout(r, 5));
+  await mk("Amit", "9822222222", "Ramesh", "9898989898", "Tower B");
+  await new Promise((r) => setTimeout(r, 5));
+  await mk("Priya", "9811111111", "Suresh", "9877777777", "New gate");
+  const all = await store.listDeliveries(shop.id);
+  const customers = recentPeople(all, "customer");
+  assert.deepEqual(customers.map((c) => c.name), ["Priya", "Amit"]);
+  assert.equal(customers[0].deliveries, 2);
+  assert.equal(customers[0].dropNote, "New gate");
+  const riders = recentPeople(all, "rider");
+  assert.deepEqual(riders.map((r) => r.name), ["Suresh", "Ramesh"]);
+  assert.equal(riders[1].deliveries, 2);
+});
+
+test("Today summary counts IST day and average delivery time", async () => {
+  const base = {
+    shopId: "s", customerName: "A", customerMobile: "9811111111",
+    riderName: "R", riderMobile: "9898989898", pickupNote: "", dropNote: "",
+    orderRef: "", code: "1234", customerToken: "c", riderToken: "r",
+    customerLat: null, customerLng: null, customerLocationUpdatedAt: null,
+    riderLat: null, riderLng: null, riderLocationUpdatedAt: null,
+    riderSharing: false, finalLat: null, finalLng: null,
+  };
+  const deliveries = [
+    { ...base, id: "DLV-1", status: "Delivered" as const, createdAt: "2026-12-29T04:00:00Z", riderStartedAt: "2026-12-29T04:10:00Z", deliveredAt: "2026-12-29T04:40:00Z" },
+    { ...base, id: "DLV-2", status: "On the way" as const, createdAt: "2026-12-29T05:00:00Z", riderStartedAt: "2026-12-29T05:05:00Z", deliveredAt: null },
+    { ...base, id: "DLV-3", status: "Delivered" as const, createdAt: "2026-12-28T04:00:00Z", riderStartedAt: "2026-12-28T04:10:00Z", deliveredAt: "2026-12-28T05:10:00Z" },
+  ];
+  const t = todaySummary(deliveries, new Date("2026-12-29T06:00:00Z"));
+  assert.deepEqual(t, { total: 2, delivered: 1, active: 1, cancelled: 0, avgMinutes: 30 });
+});
