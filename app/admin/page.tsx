@@ -14,6 +14,28 @@ export default function AdminPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
 
+  async function changePlan(
+    shopId: string,
+    name: string,
+    plan: "free" | "starter" | "growth",
+    months: number,
+  ) {
+    const label =
+      plan === "free" ? "Free plan" : `${plan} plan ${months === 12 ? "1 year" : "1 month"}`;
+    if (!window.confirm(`${name} ko ${label} kar dein? Payment mil gaya hai na?`)) return;
+    setBusyId(shopId);
+    setNotice("");
+    try {
+      await getStore().setShopPlan(shopId, plan, months);
+      setData(await getStore().adminOverview());
+      setNotice(`${name} ab ${label} par hai ✅`);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Could not update plan.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function changeStatus(shopId: string, name: string, next: "approved" | "rejected") {
     setBusyId(shopId);
     setNotice("");
@@ -167,7 +189,11 @@ export default function AdminPage() {
               </span>
             </div>
             <p className="detail">
-              📱 {s.mobile} · Joined {formatTime(s.createdAt)} · {s.status} · {s.plan} plan
+              📱 {s.mobile} · Joined {formatTime(s.createdAt)} · {s.status} ·{" "}
+              <strong>{s.plan} plan</strong>
+              {s.planExpiresAt
+                ? ` (${new Date(s.planExpiresAt).toLocaleDateString("en-IN")} tak)`
+                : ""}
             </p>
             {s.status !== "approved" && (
               <div style={{ display: "flex", gap: 10, margin: "8px 0" }}>
@@ -175,6 +201,28 @@ export default function AdminPage() {
                   onClick={() => void changeStatus(s.id, s.name, "approved")}>
                   ✅ Approve
                 </button>
+              </div>
+            )}
+            {s.status === "approved" && (
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
+                <button type="button" className="btn btn-secondary" disabled={busyId === s.id}
+                  onClick={() => void changePlan(s.id, s.name, "starter", 1)}>
+                  ⭐ Starter 1 mo
+                </button>
+                <button type="button" className="btn btn-secondary" disabled={busyId === s.id}
+                  onClick={() => void changePlan(s.id, s.name, "growth", 1)}>
+                  🚀 Growth 1 mo
+                </button>
+                <button type="button" className="btn btn-secondary" disabled={busyId === s.id}
+                  onClick={() => void changePlan(s.id, s.name, "growth", 12)}>
+                  Growth 1 yr
+                </button>
+                {s.plan !== "free" && (
+                  <button type="button" className="btn btn-secondary" disabled={busyId === s.id}
+                    onClick={() => void changePlan(s.id, s.name, "free", 0)}>
+                    Free karo
+                  </button>
+                )}
               </div>
             )}
             <p className="detail">

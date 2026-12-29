@@ -515,7 +515,9 @@ export class SupabaseStore implements DeliveryStore {
       shops: raw.shops.map((x) => ({
         id: String(x.id), name: String(x.name), mobile: String(x.mobile),
         isAdmin: Boolean(x.is_admin), status: String(x.status ?? "approved"),
-        plan: String(x.plan ?? "free"), createdAt: String(x.created_at),
+        plan: String(x.plan ?? "free"),
+        planExpiresAt: (x.plan_expires_at as string | null) ?? null,
+        createdAt: String(x.created_at),
         deliveries: Number(x.deliveries ?? 0), delivered: Number(x.delivered ?? 0),
         lastDeliveryAt: (x.last_delivery_at as string | null) ?? null,
       })),
@@ -537,6 +539,19 @@ export class SupabaseStore implements DeliveryStore {
     const { error } = await this.client.rpc("set_shop_status", {
       p_shop_id: shopId,
       p_status: status,
+    });
+    if (error) throw new Error(error.message);
+  }
+
+  async setShopPlan(
+    shopId: string,
+    plan: "free" | "starter" | "growth",
+    months: number,
+  ): Promise<void> {
+    const { error } = await this.client.rpc("set_shop_plan", {
+      p_shop_id: shopId,
+      p_plan: plan,
+      p_months: months,
     });
     if (error) throw new Error(error.message);
   }

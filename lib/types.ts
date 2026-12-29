@@ -86,6 +86,7 @@ export interface AdminOverview {
     isAdmin: boolean;
     status: string;
     plan: string;
+    planExpiresAt: string | null;
     createdAt: string;
     deliveries: number;
     delivered: number;
@@ -142,4 +143,6 @@ export interface DeliveryStore {
   adminOverview(): Promise<AdminOverview | null>;
   /** Super admin approves/rejects a shop account. */
   setShopStatus(shopId: string, status: "pending" | "approved" | "rejected"): Promise<void>;
+  /** Super admin sets/renews a shop plan (months added to expiry). */
+  setShopPlan(shopId: string, plan: "free" | "starter" | "growth", months: number): Promise<void>;
 }

@@ -360,6 +360,10 @@ export class DemoStore implements DeliveryStore {
     // Demo mode has no approval gate.
   }
 
+  async setShopPlan(): Promise<void> {
+    // Demo mode has no plans.
+  }
+
   async adminOverview(): Promise<AdminOverview> {
     const db = this.load();
     const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -380,6 +384,7 @@ export class DemoStore implements DeliveryStore {
           id: shop.id, name: shop.name, mobile: shop.mobile, isAdmin: false,
         status: "approved",
         plan: "free",
+        planExpiresAt: null,
           createdAt: shop.createdAt, deliveries: mine.length,
           delivered: mine.filter((d) => d.status === "Delivered").length,
           lastDeliveryAt: mine[0]?.createdAt ?? null,
