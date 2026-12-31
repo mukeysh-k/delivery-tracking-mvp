@@ -12,9 +12,9 @@ start the next one.
 | 4 | Live map for shop and customer | Customer, shop | 2, 3 | ✅ Done — OpenStreetMap, phone tested by Mukeysh 2026-12-18 |
 | 5 | Distance + ETA | Customer, shop, rider | 4 | ✅ Done — road ETA live, phone tested by Mukeysh 2026-12-18 |
 | 6 | Status + delivery code proof | Shop, rider, customer | 1, 3 | ✅ Done — live-verified 17/17, phone tested by Mukeysh 2026-12-19 |
-| 7 | In-delivery chat | Customer, rider, shop | 1 | Planned |
-| 8 | WhatsApp share links | Shop | 1 | Planned |
-| 9 | API / webhook for integrating apps | Integrating app | 1, 6 | Planned |
+| 7 | In-delivery chat | Customer, rider, shop | 1 | ✅ Done — phone tested 2026-12-19 |
+| 8 | WhatsApp share links | Shop | 1 | ✅ Done — phone tested 2026-12-19 |
+| 9 | API / webhook for integrating apps | Integrating app | 1, 6 | 🛠 Built 2026-12-31 — pending one-time SQL run + live client test |
 
 ## Feature 1 — Shop account + create delivery + links
 
@@ -112,12 +112,21 @@ start the next one.
 - **Acceptance test:** one tap from the dashboard opens WhatsApp with the
   right number, message, and link.
 
-## Feature 9 — API / webhook for integrating apps
+## Feature 9 — API / webhook for integrating apps 🛠 built, pending live test
 
-- **Scope:** per-shop API keys, create-delivery API returning links, status
-  API, signed webhooks on status changes, developer docs, rate limits.
+- **Scope:** per-shop API keys (hash-only storage, shown once, revocable),
+  idempotent create-delivery API returning customer/rider links, get/cancel
+  API, signed webhooks queued in a transactional outbox with backoff retries,
+  `/integration` shop page, admin API-plan button, developer docs
+  (`docs/API.md`), per-key rate limits. API plan ₹1,499/month; admin can
+  grant a trial month.
 - **Acceptance test:** a test app creates a delivery via API, receives the
-  links, and gets a webhook when the delivery is marked delivered.
+  links, retries with the same `external_id` without duplicating, and gets a
+  signed webhook when the delivery is marked delivered.
+- **Built (2026-12-31):** code + docs + `supabase/feature9-api.sql`. **Not
+  live-verified end-to-end yet:** Mukeysh must run that one SQL file in the
+  Supabase SQL Editor first (API routes return a clean 503 until then), then
+  we run the acceptance test above with the first client.
 
 ## Working agreements
 

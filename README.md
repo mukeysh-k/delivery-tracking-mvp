@@ -15,7 +15,7 @@ for everyone: **where is the delivery right now?**
    until the delivery is completed with a delivery code.
 
 It can also integrate with apps that already take orders but have no tracking,
-via API/webhook (Feature 9).
+via API/webhook (Feature 9 — see `docs/API.md`).
 
 ## Who it is for
 
@@ -80,7 +80,14 @@ will live in environment/config files that are never committed.
 
 ## Status
 
-✅ **Feature 1 done** (real-phone tested 2026-12-18) · ✅ **Feature 2 done** (phone tested) · ✅ **Feature 3 done** (real-ride tested) · ✅ **Feature 4 done** (phone tested) · ✅ **Feature 5 done** (ETA phone tested) · ✅ **Features 1–6 done** (core loop phone tested) — ✅ **Feature 7 chat done** (phone tested). **Pilot phase**: one real shop, see `docs/PILOT.md`. Next.js + Supabase — shop sign-up/login
+✅ **Features 1–8 done** (core loop, chat, WhatsApp share — phone tested).
+🛠 **Feature 9 API/webhook built 2026-12-31** for the first integrating
+client: per-shop API keys, idempotent create/get/cancel API, signed webhooks
+with retries, `/integration` page, developer docs in `docs/API.md`.
+**Not live end-to-end until** `supabase/feature9-api.sql` is run once in the
+Supabase SQL Editor (API routes return a clean 503 before that) and the live
+test in `docs/API.md` passes. **Pilot phase**: one real shop, see
+`docs/PILOT.md`. Next.js + Supabase — shop sign-up/login
 (mobile + password), create delivery, customer + rider links, dashboard.
 The free Supabase project exists and `supabase/schema.sql` has been run:
 anonymous table access is denied, and a live end-to-end check
@@ -140,5 +147,8 @@ the repo as an unused fallback: `npm run deploy` ships there instead.
 - `lib/store.ts` — picks demo vs Supabase store
 - `lib/ids.ts` — delivery IDs, codes, tokens, mobile validation
 - `supabase/schema.sql` — tables, RLS policies, token-lookup RPC, ready to run
+- `supabase/feature9-api.sql` — Feature 9 migration (run once in SQL Editor)
+- `docs/API.md` — developer guide for integrating apps
+- `app/api/v1/` — public API routes; `app/integration/` — shop key/webhook page
 - `tests/store.test.ts` — Feature 1 logic tests (`npm test`)
 - `.env.example` — empty Supabase / Google Maps placeholders, no secrets

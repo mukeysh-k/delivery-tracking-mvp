@@ -17,7 +17,7 @@ export default function AdminPage() {
   async function changePlan(
     shopId: string,
     name: string,
-    plan: "free" | "starter" | "growth",
+    plan: "free" | "starter" | "growth" | "api",
     months: number,
   ) {
     const label =
@@ -216,6 +216,10 @@ export default function AdminPage() {
                 <button type="button" className="btn btn-secondary" disabled={busyId === s.id}
                   onClick={() => void changePlan(s.id, s.name, "growth", 12)}>
                   Growth 1 yr
+                </button>
+                <button type="button" className="btn btn-secondary" disabled={busyId === s.id}
+                  onClick={() => void changePlan(s.id, s.name, "api", 1)}>
+                  🔌 API 1 mo
                 </button>
                 {s.plan !== "free" && (
                   <button type="button" className="btn btn-secondary" disabled={busyId === s.id}

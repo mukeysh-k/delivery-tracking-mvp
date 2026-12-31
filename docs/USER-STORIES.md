@@ -223,25 +223,63 @@ tells us the feature is done.
 
 ## Feature 9 — API / webhook for integrating apps
 
+Context (2026-12-31): Mukeysh's first client is a shop/startup with a website
+and a developer. They want tracking integrated into their system; exact
+volumes/flows are still unclear. Mukeysh's instruction: build it so **any web
+app can integrate without failure, in a secure way**. So v1 is a small,
+strict, retry-safe API — not client-specific hacks.
+
 **Stories**
 
 - As an **integrating app**, I want to create a delivery through an API when
-  an order is placed, so that tracking starts automatically.
-- As an **integrating app**, I want webhooks when the delivery status changes,
-  so that my app can show "On the way / Delivered" to my users.
-- As a **shop owner** using another app, I want tracking to appear without
-  entering the delivery twice.
+  an order is ready, so that tracking starts automatically with no double
+  entry.
+- As an **integrating app**, I want to retry a timed-out create call safely
+  (same `external_id` = my order id), so that a network failure never creates
+  two deliveries for one order.
+- As an **integrating app**, I want to fetch a delivery by AayaKya id or by
+  my own `external_id`, and cancel it, so that my system stays in sync.
+- As an **integrating app**, I want signed webhooks on status changes, with
+  retries when my server is down, so that I can show live status to my users
+  and never silently lose a "delivered" event.
+- As a **shop owner**, I want to create/revoke API keys and set my webhook
+  URL myself, see each secret only once, and know the key must stay on my
+  server — never in browser/mobile code.
+- As **AayaKya admin**, I want API access limited to approved shops on the
+  API plan (₹1,499/month, trial month possible), so that free-plan abuse
+  cannot burn the free tiers.
 
 **Acceptance criteria**
 
-- [ ] Authenticated API to create a delivery; response returns delivery ID,
-      customer link, and rider link.
-- [ ] API to fetch delivery status (and last rider location while active).
-- [ ] Webhooks fire on status changes (`created`, `rider_started`,
-      `delivered`, `cancelled`) with a signed payload the app can verify.
-- [ ] API keys are per-shop, revocable, and never exposed in browser code.
-- [ ] Simple developer docs with example requests; rate limits protect the
-      free tiers.
+- [ ] `POST /api/v1/deliveries` with a Bearer API key creates a delivery and
+      returns id, `external_id`, status, absolute customer + rider links.
+      Same shop + `external_id` again returns the existing delivery
+      (200, `created: false`) instead of duplicating — even under retries.
+- [ ] `GET /api/v1/deliveries/{id}` (AayaKya id or `external_id`) returns
+      status + last known locations; `POST .../cancel` cancels idempotently
+      (already-cancelled is success, delivered is 409).
+- [ ] Keys are per-shop, `ak_live_…`, ≥192-bit, stored only as SHA-256 hash,
+      shown once, revocable; wrong/revoked keys get one generic 401 that
+      does not reveal whether a shop/key exists.
+- [ ] Only approved shops on an active API plan can use the API (403
+      otherwise); inputs are validated in the API route **and** in Postgres;
+      per-key rate limits (60 creates/min) return 429 + `Retry-After`.
+- [ ] Rider link/response paths never expose the delivery code to the rider;
+      the shop-side API response includes it (documented: never forward it
+      to the rider).
+- [ ] Webhooks (`delivery.created`, `delivery.location_shared`,
+      `delivery.rider_started`, `delivery.on_the_way`, `delivery.delivered`,
+      `delivery.cancelled`) are queued transactionally in an outbox,
+      HMAC-SHA256 signed with timestamp + stable event id, retried with
+      backoff; receiver URLs must be public HTTPS (no localhost/private).
+- [ ] Developer docs (`docs/API.md`) let the client's developer integrate
+      without talking to us: quickstart, curl + JS examples, idempotency,
+      errors, webhook verification, security rules, test flow.
+- [ ] Before the one-time SQL migration is run, API routes fail with a clean
+      503 and the existing app keeps working. Feature 9 is **not** "done"
+      until Mukeysh runs `supabase/feature9-api.sql` and we pass the live
+      test: create key → create delivery via curl → open both links →
+      receive a signed webhook.
 
 ---
 

@@ -1,6 +1,6 @@
 import type { Delivery } from "./types";
 
-export type PlanId = "free" | "starter" | "growth";
+export type PlanId = "free" | "starter" | "growth" | "api";
 
 export interface Plan {
   id: PlanId;
@@ -60,6 +60,22 @@ export const PLANS: Plan[] = [
       "Multiple riders",
       "Daily / monthly reports",
       "Priority WhatsApp support",
+    ],
+  },
+  {
+    id: "api",
+    name: "API",
+    emoji: "🔌",
+    monthly: 1499,
+    yearly: 14990,
+    dailyLimit: null,
+    tagline: "Apni website/app se automatic tracking",
+    features: [
+      "Unlimited delivery",
+      "API se delivery create — koi double entry nahi",
+      "Customer + rider tracking link API response me",
+      "Signed webhooks: status change par turant update",
+      "API keys + webhook setup Integration page se",
     ],
   },
 ];

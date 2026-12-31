@@ -104,7 +104,10 @@ export default function HomePage() {
               {u.plan.dailyLimit === null ? " delivery" : `/${u.plan.dailyLimit} delivery`}
               {u.atLimit ? " · limit khatam" : ""}
             </span>
-            <Link href="/plans" className="link-btn">Plans →</Link>
+            <span>
+              <Link href="/integration" className="link-btn">🔌 Integration</Link>{" "}
+              <Link href="/plans" className="link-btn">Plans →</Link>
+            </span>
           </div>
         );
       })()}

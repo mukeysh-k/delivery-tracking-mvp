@@ -22,7 +22,7 @@
     "build": "next build",
     "dev": "next dev",
     "start": "next start",
-    "test": "tsx --test tests/store.test.ts",
+    "test": "tsx --test tests/store.test.ts tests/api.test.ts",
     "typecheck": "tsc --noEmit",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",

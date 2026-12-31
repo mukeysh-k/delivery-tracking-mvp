@@ -126,9 +126,13 @@ export default function PlansPage() {
       })}
 
       <section className="card plan-card">
-        <h2>🔌 API plan</h2>
+        <h2>🔌 API integration</h2>
         <p className="subtitle" style={{ margin: 0 }}>
-          Dusri apps ke liye tracking API — <strong>coming soon</strong>, ₹1,499/month.
+          Apni website/app hai? API plan se delivery automatic banegi —
+          API key aur webhook setup ke liye{" "}
+          <Link href="/integration" className="link-btn">
+            Integration page →
+          </Link>
         </p>
       </section>
 

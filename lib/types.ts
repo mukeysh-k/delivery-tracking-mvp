@@ -144,5 +144,5 @@ export interface DeliveryStore {
   /** Super admin approves/rejects a shop account. */
   setShopStatus(shopId: string, status: "pending" | "approved" | "rejected"): Promise<void>;
   /** Super admin sets/renews a shop plan (months added to expiry). */
-  setShopPlan(shopId: string, plan: "free" | "starter" | "growth", months: number): Promise<void>;
+  setShopPlan(shopId: string, plan: "free" | "starter" | "growth" | "api", months: number): Promise<void>;
 }

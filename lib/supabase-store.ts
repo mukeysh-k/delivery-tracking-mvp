@@ -545,7 +545,7 @@ export class SupabaseStore implements DeliveryStore {
 
   async setShopPlan(
     shopId: string,
-    plan: "free" | "starter" | "growth",
+    plan: "free" | "starter" | "growth" | "api",
     months: number,
   ): Promise<void> {
     const { error } = await this.client.rpc("set_shop_plan", {
