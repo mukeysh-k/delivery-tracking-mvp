@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { Brand, BrandBar, DeliveryCard, Spinner, useToast, LoadingScreen } from "@/components/ui";
+import { BrandBar, DeliveryCard, Spinner, useToast, LoadingScreen } from "@/components/ui";
+import MarketingHome from "@/components/Marketing";
 import { getStore, isDemoMode } from "@/lib/store";
 import { todaySummary } from "@/lib/insights";
 import { InstallAppButton } from "@/components/Pwa";
@@ -39,8 +40,17 @@ export default function HomePage() {
     return () => clearInterval(t);
   }, []);
 
-  if (loading) return <LoadingScreen />;
-  if (!shop) return <AuthPage onDone={refresh} />;
+  // Logged-out visitors (and search engines) get the marketing site right
+  // away, including in server-rendered HTML. A saved session means a shop
+  // is probably logged in, so keep the loading screen for them instead of
+  // flashing the marketing page before their dashboard.
+  const hasSavedSession =
+    typeof window !== "undefined" &&
+    Object.keys(window.localStorage).some(
+      (k) => k.includes("auth-token") || k === "dtmvp_demo_session_v1",
+    );
+  if (loading && hasSavedSession) return <LoadingScreen />;
+  if (!shop) return <MarketingHome authSection={<AuthPage onDone={refresh} />} />;
 
   return (
     <>
@@ -76,17 +86,17 @@ export default function HomePage() {
         <div className="card empty">
           <h2>⏳ Approval pending</h2>
           <p>
-            Aapka account ban gaya hai. Admin approve karega tab delivery
-            bana sakte ho — aam taur par kuch ghanto me ho jata hai.
-            Page refresh karke check karte raho.
+            Your account is created. You can create deliveries once our
+            team approves it — usually within a few hours. Refresh this
+            page to check.
           </p>
         </div>
       ) : shop.status === "rejected" ? (
         <div className="card empty">
-          <h2>Account approved nahi hua</h2>
+          <h2>Account not approved</h2>
           <p>
-            Is account ko admin ne approve nahi kiya. Galti lagi to AayaKya
-            team se WhatsApp par baat karo.
+            This account was not approved. If you think this is a mistake,
+            talk to the AayaKya team on WhatsApp.
           </p>
         </div>
       ) : (
@@ -100,12 +110,13 @@ export default function HomePage() {
         return (
           <div className="plan-usage">
             <span>
-              {u.plan.emoji} <strong>{u.plan.name} plan</strong> · aaj {u.usedToday}
+              {u.plan.emoji} <strong>{u.plan.name} plan</strong> · today {u.usedToday}
               {u.plan.dailyLimit === null ? " delivery" : `/${u.plan.dailyLimit} delivery`}
-              {u.atLimit ? " · limit khatam" : ""}
+              {u.atLimit ? " · daily limit reached" : ""}
             </span>
             <span>
               <Link href="/integration" className="link-btn">🔌 Integration</Link>{" "}
+              <Link href="/docs" className="link-btn">API Docs</Link>{" "}
               <Link href="/plans" className="link-btn">Plans →</Link>
             </span>
           </div>
@@ -201,7 +212,6 @@ function AuthPage({ onDone }: { onDone: () => Promise<void> }) {
 
   return (
     <>
-      <Brand subtitle="For local shops, restaurants and pharmacies. Create a delivery, send two links — customer and rider need no app." />
       <section className="card">
         <h2>Create your shop account</h2>
         <form

@@ -134,7 +134,9 @@ the repo as an unused fallback: `npm run deploy` ships there instead.
 
 ## Project layout
 
-- `app/page.tsx` — shop sign-up/login + dashboard (`/`)
+- `app/page.tsx` — marketing home for logged-out visitors (register/login embedded at `#start`) + shop dashboard when logged in (`/`)
+- `components/Marketing.tsx` — interactive marketing site (animated demo, role tabs, tracking preview, pricing, FAQ)
+- `app/docs/page.tsx` + `components/Docs.tsx` — developer API documentation (`/docs`)
 - `app/new/page.tsx` — create delivery (`/new`)
 - `app/c/[token]/page.tsx` — customer link page, no login, shows the code
 - `app/r/[token]/page.tsx` — rider link page, no login, never shows the code
